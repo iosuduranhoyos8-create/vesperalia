@@ -1,0 +1,4 @@
+import * as T from 'three';import {W} from './registry.js';import {buildWorld,captureEnvs,cull} from './world.js';import {U} from './material.js';
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(1280,720);document.body.appendChild(r.domElement);r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1;r.debug.onShaderError=(gl,p,v,f)=>{console.error('SHADER',gl.getShaderInfoLog(v),gl.getShaderInfoLog(f),gl.getProgramInfoLog(p))};
+const cam=new T.PerspectiveCamera(72,1280/720,.05,700);
+(async()=>{const t=performance.now();await buildWorld(r,async(p,m)=>{console.log(p.toFixed(2),m,(performance.now()-t|0))},{tex:512,sky:768,grass:1,shadow:2048});captureEnvs(r);console.log(JSON.stringify(W.stats));window.shot=(p,l)=>{cam.position.set(...p);cam.lookAt(...l);U.time.value=3;cull(cam.position);r.render(W.scene,cam);return JSON.stringify([W.room,r.info.render])};window.ready=1})().catch(e=>{console.error(e.stack);window.ready=2});
