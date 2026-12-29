@@ -450,6 +450,7 @@
   "tall": 1.57,
   "dye": 0.35
  },
+ "berenguela": {"g": "female", "age": {"old": 0.9, "young": 0.1}, "eth": "african", "skin": "old_african_female", "outfit": ["male_worksuit01", "#6a4630"], "shoes": "shoes01", "hair": ["elvs_double_mh_braid", "#8c8882"], "eye": "darkbrown", "browc": "#8a8680", "seed": 201, "tall": 1.62, "tex": 2048, "dyeall": 1},
  "mano": {
   "g": "female",
   "eth": "caucasian",

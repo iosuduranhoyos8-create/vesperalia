@@ -2,7 +2,7 @@ import * as T from 'three';
 import {LSCALE} from './bake.js';
 export const U={tA:{value:null},tN:{value:null},time:{value:0},sunDir:{value:new T.Vector3(-.80,.30,.52).normalize()},sunCol:{value:new T.Color(5.2,2.75,1.35)},skyUp:{value:new T.Color(.27,.36,.62)},skyDn:{value:new T.Color(.20,.14,.13)},shM:{value:new T.Matrix4()},shT:{value:null},shPx:{value:1/2048},
  wPos:{value:new T.Vector3()},wCol:{value:new T.Color(0,0,0)},fPos:{value:new T.Vector3()},fCol:{value:new T.Color(0,0,0)},fogC:{value:new T.Color(.33,.34,.46)},fogS:{value:new T.Color(.95,.55,.34)},fogD:{value:.0021},wet:{value:0},gain:{value:1}};
-export const envs={};// nombre→cubetexture
+export const HQ={on:false};export const envs={};// nombre→cubetexture
 const VS=`
 in vec4 color;
 #ifdef BAKED
@@ -65,7 +65,11 @@ uniform vec3 bMin,bMax;
 #endif
 #ifdef SUN
 uniform mat4 shM;uniform highp sampler2DShadow shT;uniform float shPx;
-float shadow(vec3 w,float nl){vec4 q=shM*vec4(w,1.);vec3 c=q.xyz*.5+.5;c.z-=.0006+.0012*(1.-nl);if(c.x<.01||c.y<.01||c.x>.99||c.y>.99||c.z>1.)return 1.;float r=0.;r+=texture(shT,c+vec3(-.6,-.4,0.)*shPx);r+=texture(shT,c+vec3(.6,-.6,0.)*shPx);r+=texture(shT,c+vec3(-.5,.7,0.)*shPx);r+=texture(shT,c+vec3(.5,.5,0.)*shPx);return r*.25;}
+float shadow(vec3 w,float nl){vec4 q=shM*vec4(w,1.);vec3 c=q.xyz*.5+.5;c.z-=.0006+.0012*(1.-nl);if(c.x<.01||c.y<.01||c.x>.99||c.y>.99||c.z>1.)return 1.;float r=0.;r+=texture(shT,c+vec3(-.6,-.4,0.)*shPx);r+=texture(shT,c+vec3(.6,-.6,0.)*shPx);r+=texture(shT,c+vec3(-.5,.7,0.)*shPx);r+=texture(shT,c+vec3(.5,.5,0.)*shPx);
+#ifdef HQSH
+for(int i=0;i<8;i++){float a=float(i)*2.39996+fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832;r+=texture(shT,c+vec3(cos(a),sin(a),0.)*sqrt((float(i)+.6)/8.)*2.6*shPx);}return r/12.;
+#endif
+return r*.25;}
 #endif
 #ifdef MODEL
 uniform sampler2D tC,tM;
@@ -142,7 +146,7 @@ void main(){
  #endif
  float h=gN.y*.5+.5;c+=dif*mix(skyDn,skyUp,h)*ao;}
 #endif
- {vec3 l=wPos-vW;float d2=dot(l,l);l*=inversesqrt(d2+1e-4);vec3 lc=wCol/(d2+.25)*max(0.,dot(N,l)*.85+.15);c+=dif*lc;SPEC(l,lc)}
+ {vec3 l=wPos-vW;float d2=dot(l,l);l*=inversesqrt(d2+1e-4);vec3 lc=wCol/(d2+1.2)*max(0.,dot(N,l)*.85+.15);c+=dif*lc;SPEC(l,lc)}
  {vec3 l=fPos-vW;float d2=dot(l,l);l*=inversesqrt(d2+1e-4);c+=dif*fCol/(d2+.4)*max(0.,dot(N,l)*.8+.2);}
  {vec3 R=reflect(-V,N);
 #ifdef BOX
@@ -183,9 +187,9 @@ export function mat({baked=0,dyn=0,skin=0,sun=0,cut=0,terr=0,sway=0,box=null,env
  const d={LS:LSCALE.toFixed(1)};if(baked)d.BAKED=1;if(dyn)d.DYN=1;if(skin){d.SKIN=1;d.NB=skin}if(sun)d.SUN=1;if(cut)d.CUT=1;if(terr)d.TERR=1;if(sway)d.SWAY=sway.toFixed(4);if(box)d.BOX=1;if(flick)d.FLICK=1;if(smoothN)d.SMOOTHN=1;
  if(map)d.MODEL=1;const u={};for(const k in U)u[k]=U[k];if(map){u.tC={value:map};u.tM={value:nmap}}u.tE={value:envs[env]||null};u.envI={value:envI};if(box){u.bMin={value:new T.Vector3(...box[0])};u.bMax={value:new T.Vector3(...box[1])}}
  if(dyn){u.pRgb={value:new T.Color(.3,.3,.3)};u.pDir={value:new T.Vector3(0,.5,0)}}if(skin)u.bones={value:Array.from({length:skin},()=>new T.Matrix4())};
- const m=new T.ShaderMaterial({glslVersion:T.GLSL3,defines:d,uniforms:u,vertexShader:VS.replace('in vec4 color;','in vec4 color;').replace('vUv3=uv;','vUv3=uvw;').replace('uniform float time;','in vec3 uvw;uniform float time;'),fragmentShader:FS,side:cut?T.DoubleSide:T.FrontSide});m.alphaToCoverage=!!cut;m.envName=env;return m}
+ const m=new T.ShaderMaterial({glslVersion:T.GLSL3,defines:HQ.on?{...d,HQSH:1}:d,uniforms:u,vertexShader:VS.replace('in vec4 color;','in vec4 color;').replace('vUv3=uv;','vUv3=uvw;').replace('uniform float time;','in vec3 uvw;uniform float time;'),fragmentShader:FS,side:cut?T.DoubleSide:T.FrontSide});m.alphaToCoverage=!!cut;m.envName=env;return m}
 export function folkMat({sun=0,env='out',map,lo,hi,ms}){const d={LS:LSCALE.toFixed(1),DYN:1,FOLK:1};if(sun)d.SUN=1;const u={};for(const k in U)u[k]=U[k];Object.assign(u,{tE:{value:envs[env]||null},envI:{value:.6},pRgb:{value:new T.Color(.3,.3,.3)},pDir:{value:new T.Vector3(0,.5,0)},tC:{value:map},pLo:{value:new T.Vector3(...lo)},pSp:{value:new T.Vector3(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2])},ms:{value:ms},glv:{value:new T.Vector4(0,0,0,0)},face:{value:new T.Vector3()},bones:{value:Array.from({length:25},()=>new T.Matrix4())}});
- const m=new T.ShaderMaterial({glslVersion:T.GLSL3,defines:d,uniforms:u,vertexShader:FVS,fragmentShader:FS,side:T.DoubleSide});m.alphaToCoverage=true;return m}
+ const m=new T.ShaderMaterial({glslVersion:T.GLSL3,defines:HQ.on?{...d,HQSH:1}:d,uniforms:u,vertexShader:FVS,fragmentShader:FS,side:T.DoubleSide});m.alphaToCoverage=true;return m}
 // luces halo: quads instanciados que miran a cámara
 export function glowMesh(list,tex){const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));g.setIndex([0,1,2,0,2,3]);const a=new Float32Array(list.length*4),b=new Float32Array(list.length*3);list.forEach((l,i)=>{a.set([l.x,l.y,l.z,l.s],i*4);b.set(l.c,i*3)});g.setAttribute('iP',new T.InstancedBufferAttribute(a,4));g.setAttribute('iC',new T.InstancedBufferAttribute(b,3));g.instanceCount=list.length;
  const m=new T.Mesh(g,glowMat);m.frustumCulled=false;m.renderOrder=5;return m}

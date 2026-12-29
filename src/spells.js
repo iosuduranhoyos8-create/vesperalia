@@ -16,7 +16,7 @@ const TPL=ORDER.filter(k=>Array.isArray(SP[k].g)&&SP[k].g.length>2).map(k=>[k,no
 export function recognize(pts,minLen){const s=samp(pts);if(!s||s.len<minLen)return null;const a=s[0],b=s[31],ch=Math.hypot(b[0]-a[0],b[1]-a[1])/s.len;if(ch>.86){const dy=(b[1]-a[1])/Math.hypot(b[0]-a[0],b[1]-a[1]);return dy>.75?'albor':dy<-.75?'ocaso':null}const n=norm(s);
  // círculo: cierre + radio constante
  let r=0;for(const q of n)r+=Math.hypot(...q);r/=32;let v=0;for(const q of n)v+=(Math.hypot(...q)-r)**2;v=Math.sqrt(v/32)/r;let turn=0;for(let i=1;i<32;i++){let d=Math.atan2(n[i][1],n[i][0])-Math.atan2(n[i-1][1],n[i-1][0]);if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;turn+=d}if(ch<.22&&v<.24&&Math.abs(turn)>4.6)return'campana';
- let best=null,bd=.21;for(const[k,t]of TPL){let d=0;for(let i=0;i<32;i++)d+=Math.hypot(n[i][0]-t[i][0],n[i][1]-t[i][1]);d/=32;if(d<bd){bd=d;best=k}}return best}
+ let best=null,bd=W.perk===4?.26:.21;for(const[k,t]of TPL){let d=0;for(let i=0;i<32;i++)d+=Math.hypot(n[i][0]-t[i][0],n[i][1]-t[i][1]);d/=32;if(d<bd){bd=d;best=k}}return best}
 // estado de magia
 export const Mg={light:0,lk:0,shield:0,lev:null,ld:2,bolts:[],orbs:[],cool:0,tip:new T.Vector3(),dir:new T.Vector3(0,0,-1),known:['albor','ocaso'],sel:'albor',trail:[],ev:()=>{},pull:[]};
 const v=new T.Vector3(),w=new T.Vector3();
@@ -25,8 +25,8 @@ let dome,orbG;export function initSpells(){const g=new T.SphereGeometry(1.15,28,
 }`,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}));dome.visible=false;dome.renderOrder=9;W.scene.add(dome);orbG=new T.SphereGeometry(.09,12,8)}
 export function aim(o,d,range,cone,filt){let b=null,bs=1e9;for(const t of W.targets){if(!t.ok()||!W.vis.has(t.room())||filt&&!filt(t))continue;const p=t.pos();v.copy(p).sub(o);const l=v.length();if(l>range||l<.05)continue;const a=Math.max(0,Math.acos(clamp(v.dot(d)/l,-1,1))-Math.atan2(t.r,l));if(a>cone)continue;const s=a*4+l*.03+(t.kind==='npc'?.12:0);if(s>=bs)continue;const h=ray(o,v.divideScalar(l),l-t.r-.25);if(h)continue;b=t;bs=s}return b}
 const WANT={pluma:t=>t.kind==='prop'||t.kind==='creature'&&t.c.kind==='farolillo'||t.kind==='npc',anzuelo:t=>t.kind==='prop'&&t.prop.kind!=='pesa'||t.kind==='creature'&&t.c.kind==='farolillo'||t.kind==='npc',desate:t=>t.kind!=='door'&&t.kind!=='chest'&&t.kind!=='lamp',calma:t=>t.kind==='npc'||t.kind==='creature',llave:t=>t.kind==='door'||t.kind==='chest'||t.kind==='npc',albor:t=>t.kind==='lamp'||t.kind==='story',ocaso:t=>t.kind==='lamp'};
-export function cast(id,P){if(Mg.cool>0||P.noBat)return;if(!Mg.known.includes(id)){A.ui('fail');W.toast('Aún no conoces «'+SP[id].n+'».');return}const s=SP[id];Mg.sel=id;Mg.cool=.32;Mg.swing=1;Mg.swId=id;A.at(id,Mg.tip,.8);P.pulse(.6,70);FX.burst(Mg.tip,16,1.1,s.c,.02,.45,0);FX.flash(Mg.tip,s.c,1.6,4);Mg.ev('cast',id);
- if(id==='campana'){Mg.shield=5.5;return}if(id==='pluma'&&Mg.lev){release();return}
+export function cast(id,P){if(Mg.cool>0||P.noBat)return;if(!Mg.known.includes(id)){A.ui('fail');W.toast('Aún no conoces «'+SP[id].n+'».');return}const s=SP[id];Mg.sel=id;Mg.cool=W.perk===5?.2:.32;Mg.swing=1;Mg.swId=id;A.at(id,Mg.tip,.8);P.pulse(.6,70);FX.burst(Mg.tip,16,1.1,s.c,.02,.45,0);FX.flash(Mg.tip,s.c,1.6,4);Mg.ev('cast',id);if(W.try&&W.try(id))return;
+ if(id==='campana'){Mg.shield=W.perk===6?8:5.5;return}if(id==='pluma'&&Mg.lev){release();return}
  const t=aim(Mg.tip,Mg.dir,18,id==='albor'||id==='ocaso'?W.open[W.room]&&W.room!=='out'?.24:.12:.17,WANT[id]);if(id==='albor')Mg.light=1;if(id==='ocaso')Mg.light=0;if((id==='albor'||id==='ocaso')&&!t)return;
  let end;if(!t){const h=ray(Mg.tip,Mg.dir,20);end=h?h.p:Mg.tip.clone().addScaledVector(Mg.dir,20)}Mg.bolts.push({p:Mg.tip.clone(),t,end,id,c:s.c,l:1.6})}
 export function release(th){const e=Mg.lev;if(!e)return;Mg.lev=null;if(e.prop){const p=e.prop;p.held=null;wake(p);if(th)p.vel.copy(th);Mg.ev('drop',p)}else if(e.c){e.c.lifted=false}}

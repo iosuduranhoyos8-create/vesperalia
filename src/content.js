@@ -16,3 +16,10 @@ export const LESSON=[
 export const NOTES={bib:'Nota de la Biblioteca',cri:'Nota de la Cripta',bos:'Nota del Bosque'};
 export const SHOPS={batutas:{who:'Rosalba Trino',items:[['batuta',0,'Batuta de nogal',{k:0,c:'#8a5a3a'}],['batuta',25,'Batuta de cobre viejo',{k:1}],['batuta',40,'Batuta de hueso de luna',{k:2}],['cristal',8,'Cristal cantor',{}]]},capas:{who:'Ezequiel Borla',items:[['capa',20,'Guantes de brasa',{c:'#8f3f26'}],['capa',20,'Guantes de marea',{c:'#1f6a7e'}],['capa',20,'Guantes de bruma',{c:'#5a4590'}],['capa',35,'Guantes de aurora',{c:'#d8c890'}]]},golosinas:{who:'Pomba Arrope',items:[['dulce',3,'Caramelo de brisa',{}],['fruta',2,'Manzana roja',{}],['frasco',15,'Filtro de pies ligeros',{c:'#59c98a',potion:1}],['campanilla',10,'Campanilla de bolsillo',{}]]}};
 export const REACT={albor:['Qué luz tan limpia.','¡Eh, mis ojos!'],pluma:['¡Bájame, que tengo vértigo!','Uy. Uy, uy, uy.'],anzuelo:['No soy un pez, gracias.','¡Oye! Con hablarme bastaba.'],desate:['¡Mis apuntes!','Menos mal que hoy no llevo sombrero.'],calma:['Qué… sueño… más…','Cinco minutitos…'],llave:['Yo no tengo cerradura. Creo.','Je, eso hace cosquillas.']};
+
+// batutas: 0 a 2 se compran en la aldea; 3 a 6 salen del taller de la estación
+export const BT=[{n:'Nogal',de:'nogal'},{n:'Cobre viejo',de:'cobre viejo'},{n:'Hueso de luna',de:'hueso de luna'},
+ {n:'Almendro',de:'almendro en flor',nota:'La',t:'cálido',f:'te recuperas antes de los golpes',hz:220,c:[1,.62,.66],g:'#ffb3b8'},
+ {n:'Tejo',de:'tejo viejo',nota:'Re',t:'paciente',f:'entiende mejor los trazos que dibujas',hz:146.8,c:[.45,1,.55],g:'#8dff9a'},
+ {n:'Abedul',de:'abedul de nieve',nota:'Mi',t:'claro',f:'descansa menos entre conjuro y conjuro',hz:329.6,c:[.55,.85,1],g:'#a8dcff'},
+ {n:'Ébano',de:'ébano y latón',nota:'Sol',t:'testarudo',f:'tu Campana te protege más tiempo',hz:98,c:[1,.72,.25],g:'#ffc24a'}];

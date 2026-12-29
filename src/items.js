@@ -23,11 +23,18 @@ const K={
  batuta:(g,c='#8a5a3a',k=0)=>{baton(g,c,k);return[.05,.02]},
 };
 // la batuta: mango torneado de latón, vara y gema en la punta; apunta a -z
-export function baton(g,c='#8a5a3a',k=0){const wd=k===2?S('#e8e2d6'):k===1?M.pat:{m:L.polish,c:'#a8745a',s:9},sh={m:k===2?L.skin:L.wood,c:k===2?'#e8e2d6':'#fff0e0',s:6};g.push(0,0,.06,0,-PI/2);
+// k: 0 nogal, 1 cobre, 2 hueso, 3 almendro, 4 tejo, 5 abedul, 6 ébano
+export function baton(g,c='#8a5a3a',k=0){const wd=[{m:L.polish,c:'#a8745a',s:9},M.pat,S('#e8e2d6'),{m:L.polish,c:'#e0a078',s:9},{m:L.polish,c:'#7a4630',s:9},{m:L.iron,c:'#ffffff'},S('#17110e')][k],sh=[{m:L.wood,c:'#fff0e0',s:6},{m:L.wood,c:'#fff0e0',s:6},{m:L.skin,c:'#e8e2d6',s:6},{m:L.wood,c:'#d8b898',s:6},{m:L.wood,c:'#c88a68',s:6},S('#aaa69c'),S('#1a1310')][k],gem=['#ffd9a0','#8fe9dc','#c8a8ff','#ffb3b8','#8dff9a','#a8dcff','#ffc24a'][k];g.push(0,0,.06,0,-PI/2);
  g.lathe([[0,-.004],[.006,-.003],[.0108,.003],[.0122,.010],[.0108,.017],[.0068,.023],[.0056,.026],[.0066,.031],[.0074,.045],[.0077,.065],[.0072,.085],[.0060,.098],[.0056,.103]],18,wd);
- for(const[y,r]of[[.0245,.0066],[.1035,.0062],[.1075,.0056]])g.torus(0,y,0,r,.0014,20,6,M.brass);for(let i=0;i<4;i++)g.torus(0,.052+i*.009,0,.0074,.0006,18,4,{m:L.iron,c:'#3a2a20'});
- g.lathe([[.0056,.104],[.0068,.112],[.0052,.120],[.0050,.18],[.0043,.27],[.0032,.375]],12,sh);for(let i=0;i<22;i++){const a=i*.62,y=.122+i*.0026;g.sph(Math.cos(a)*.0052,y,Math.sin(a)*.0052,.0012,M.brass,5,3)}
- g.torus(0,.374,0,.0036,.0011,14,5,M.brass);g.lathe([[.0034,.375],[.0052,.386],[0,.402]],6,S(['#ffd9a0','#8fe9dc','#c8a8ff'][k],2.5));g.pop()}
+ for(const[y,r]of[[.0245,.0066],[.1035,.0062],[.1075,.0056]])g.torus(0,y,0,r,.0014,20,6,M.brass);for(let i=0;i<4;i++)g.torus(0,.052+i*.009,0,.0074,.0006,18,4,k===6?M.brass:{m:L.iron,c:'#3a2a20'});
+ g.lathe([[.0056,.104],[.0068,.112],[.0052,.120],[.0050,.18],[.0043,.27],[.0032,.375]],12,sh);
+ const hel=(f,n,y0,y1,r0,r1,w,m)=>g.tube(Array.from({length:n},(_,i)=>{const t=i/(n-1),a=f+t*TAU*(n/12),r=r0+(r1-r0)*t;return[Math.cos(a)*r,y0+(y1-y0)*t,Math.sin(a)*r]}),w,5,m);
+ if(k===3)for(const[y,a]of[[.128,0],[.142,2.3],[.158,4.4],[.18,1.1],[.21,3.3]]){const X=Math.cos(a)*.0068,Z=Math.sin(a)*.0068;for(let i=0;i<5;i++){const b=i/5*TAU;g.sph(X*1.12-Math.sin(a)*Math.cos(b)*.0024,y+Math.sin(b)*.0024,Z*1.12+Math.cos(a)*Math.cos(b)*.0024,.0017,S('#ffc4cc'),6,4)}g.sph(X*1.3,y,Z*1.3,.0011,M.brass,5,3)}
+ else if(k===4){hel(0,40,.115,.36,.0062,.0036,.0016,{m:L.wood,c:'#8a5238',s:6});hel(PI,40,.115,.36,.0062,.0036,.0016,{m:L.leaves,c:'#5a8a4a',s:6})}
+ else if(k===5){for(let i=0;i<13;i++){const a=i*2.4,y=.125+i*.0185,r=.0051-.0001*i;g.push(Math.cos(a)*r*.86,y,Math.sin(a)*r*.86,-a+PI/2);g.box(0,0,0,.0042,.0012,.0014,S('#3a332e'));g.pop()}for(const y of[.2,.29])g.torus(0,y,0,.0050,.0008,14,4,{m:L.iron,c:'#ffffff'})}
+ else if(k===6){hel(0,48,.112,.37,.0058,.0034,.0009,M.brass);for(const y of[.18,.25,.32])g.torus(0,y,0,.0052,.0010,14,5,M.brass)}
+ else for(let i=0;i<22;i++){const a=i*.62,y=.122+i*.0026;g.sph(Math.cos(a)*.0052,y,Math.sin(a)*.0052,.0012,M.brass,5,3)}
+ g.torus(0,.374,0,.0036,.0011,14,5,M.brass);g.lathe([[.0034,.375],[.0052,.386],[0,.402]],6,S(gem,2.5));g.pop()}
 export const PROPS={libro:'Libro',frasco:'Frasco',fruta:'Fruta',copa:'Copa',plato:'Plato',petalo:'Pétalo solar',concha:'Concha de eco',musgo:'Musgo violeta',pesa:'Pesa de forja',esfera:'Esfera resonante',campanilla:'Campanilla',nota:'Nota perdida',dulce:'Caramelo de brisa',cristal:'Cristal cantor',capa:'Capa',batuta:'Batuta'};
 export function prop(kind,x,y,z,o={}){const key=kind+(o.c||'')+(o.k||'');let e=cache[key];if(!e){const g=new Geo();g.sub=9;const[r,h]=K[kind](g,o.c,o.k);e=cache[key]={geo:g.build(),r,h}}const room=roomAt({x,y,z});const mesh=dyn(e.geo,room);mesh.position.set(x,y+(o.raw?0:e.h),z);if(o.ry!==undefined)mesh.rotation.y=o.ry;W.scene.add(mesh);
  const p={kind,mesh,pos:mesh.position,r:e.r,h:e.h,vel:new T.Vector3(),spin:new T.Vector3(),held:null,sleep:!o.awake,room,name:o.name||PROPS[kind],home:new T.Vector3(x,y+e.h,z),t:0,...o};W.props.push(p);W.targets.push({kind:'prop',prop:p,pos:()=>p.pos,r:Math.max(.12,e.r),room:()=>p.room,ok:()=>!p.gone&&!p.fixed});lightAt(mesh,mesh.position,room);return p}
