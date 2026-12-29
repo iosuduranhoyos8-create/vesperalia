@@ -11,8 +11,8 @@ En el Quest, abre esa dirección en el navegador y pulsa **Entrar en VR**.
 La partida empieza en Puerto Calma, en casa de tía Remedios, la noche en que todos los sonidos se apagan.
 
 1. **La casa muda.** Tres objetos zumban y abren el baúl de la abuela.
-2. **El muelle de la marea seca.** Hay que encender los faroles para llamar a la bruma.
-3. **La travesía.** Un viaje en la barca *Nocturna*, con el Silencio detrás.
+2. **El andén de la marea seca.** El mar se ha retirado y deja al aire una vía de tren. Hay que encender los faroles para llamar a la bruma.
+3. **El tren nocturno.** Un viaje en el *Nocturno*, con el Silencio detrás, hasta la estación del castillo.
 4. **El Conservatorio de las Estrellas.** Clases, notas perdidas, bosque, aldea y final.
 
 El prólogo se puede saltar desde el menú.
@@ -44,5 +44,5 @@ El código está en `src/` y la plantilla en `page.html`. La compilación genera
 
 Historia, escenarios, código, sonido y música: originales de este proyecto.
 
-- Texturas y muebles fotografiados: [Poly Haven](https://polyhaven.com), CC0.
+- Texturas, muebles y cielo fotografiados: [Poly Haven](https://polyhaven.com), CC0.
 - Base de los personajes, ropa y pelo: [MakeHuman](http://www.makehumancommunity.org), CC0.

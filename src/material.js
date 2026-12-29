@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {LSCALE} from './bake.js';
 export const U={tA:{value:null},tN:{value:null},time:{value:0},sunDir:{value:new T.Vector3(-.80,.30,.52).normalize()},sunCol:{value:new T.Color(5.2,2.75,1.35)},skyUp:{value:new T.Color(.27,.36,.62)},skyDn:{value:new T.Color(.20,.14,.13)},shM:{value:new T.Matrix4()},shT:{value:null},shPx:{value:1/2048},
- wPos:{value:new T.Vector3()},wCol:{value:new T.Color(0,0,0)},fPos:{value:new T.Vector3()},fCol:{value:new T.Color(0,0,0)},fogC:{value:new T.Color(.27,.27,.43)},fogS:{value:new T.Color(.95,.55,.34)},fogD:{value:.0034},wet:{value:0},gain:{value:1}};
+ wPos:{value:new T.Vector3()},wCol:{value:new T.Color(0,0,0)},fPos:{value:new T.Vector3()},fCol:{value:new T.Color(0,0,0)},fogC:{value:new T.Color(.33,.34,.46)},fogS:{value:new T.Color(.95,.55,.34)},fogD:{value:.0021},wet:{value:0},gain:{value:1}};
 export const envs={};// nombre→cubetexture
 const VS=`
 in vec4 color;
@@ -85,13 +85,13 @@ void main(){
 #elif defined(MODEL)
  vec4 tx=texture(tC,vUv3.xy);vec3 al3=tx.rgb,q4=texture(tM,vUv3.xy).rgb;float ro=clamp(q4.b,.08,1.),me=1.-tx.a,cav=1.;vec3 N;{vec3 px=dFdx(vW),py=dFdy(vW);vec2 ux=dFdx(vUv3.xy),uy=dFdy(vUv3.xy);vec3 a=cross(py,gN),b=cross(gN,px);vec3 T_=a*ux.x+b*uy.x,B_=a*ux.y+b*uy.y;float iv=inversesqrt(max(max(dot(T_,T_),dot(B_,B_)),1e-20));vec2 nx=q4.xy*2.-1.;N=normalize(T_*iv*nx.x+B_*iv*nx.y+gN*sqrt(max(.05,1.-dot(nx,nx))));}
 #elif defined(CUT)
- vec4 al=texture(tA,vUv3);float cv=al.a*(1.+.012*length(cameraPosition-vW));if(cv<.35)discard;float ro=.8,me=0.;vec3 al3=al.rgb*al.rgb*vC.rgb;vec3 N=gN;float cav=1.;
+ vec4 al=texture(tA,vUv3);float cv=al.a*(1.+.012*min(60.,length(cameraPosition-vW)));if(cv<.35)discard;float ro=.8,me=0.;vec3 al3=al.rgb*al.rgb*vC.rgb;vec3 N=gN;float cav=1.;
 #else
  #ifdef TERR
- vec2 q=vW.xz*.25;vec4 a0=texture(tA,vec3(q,8.)),a1=texture(tA,vec3(q*1.6,7.)),a2=texture(tA,vec3(vW.xz*.12+vW.y*.09,9.));
+ vec2 q=vW.xz*.25;vec4 a0=texture(tA,vec3(q,8.))*vec4(.80,1.04,.66,1.),a1=texture(tA,vec3(q*1.6,7.)),a2=texture(tA,vec3(vW.xz*.12+vW.y*.09,9.));
  vec4 n0=texture(tN,vec3(q,8.)),n1=texture(tN,vec3(q*1.6,7.)),n2=texture(tN,vec3(vW.xz*.12+vW.y*.09,9.));
  vec3 wt=vec3(1.-min(1.,vC.r+vC.g),vC.r,vC.g)*(vec3(n0.b,n1.b*1.2,n2.b)+.05);wt=pow(wt,vec3(5.));wt/=wt.x+wt.y+wt.z+1e-5;
- vec4 al=a0*wt.x+a1*wt.y+a2*wt.z,nm=n0*wt.x+n1*wt.y+n2*wt.z;float mac=.7+.6*vC.b;vec3 al3=al.rgb*al.rgb*mac*vec3(.9+.3*vC.b,1.,.9);
+ vec4 al=a0*wt.x+a1*wt.y+a2*wt.z,nm=n0*wt.x+n1*wt.y+n2*wt.z;{float lf=clamp(vC.a*8.,0.,1.)*(1.-min(1.,wt.y));vec4 a3=texture(tA,vec3(q*1.1,30.)),n3=texture(tN,vec3(q*1.1,30.));lf=smoothstep(.25,.75,lf*.75+n3.b*lf*.6-.3*(1.-lf)*n0.b);al=mix(al,a3,lf);nm=mix(nm,n3,lf);}float mac=.7+.6*vC.b;vec3 al3=al.rgb*al.rgb*mac*vec3(.9+.3*vC.b,1.,.9);
  #else
  vec4 al=texture(tA,vUv3),nm=texture(tN,vUv3);vec3 al3=al.rgb*al.rgb*vC.rgb*vC.rgb;
  #endif
@@ -132,7 +132,7 @@ void main(){
 #ifdef SUN
  {float nl=dot(N,sunDir),g=max(0.,dot(gN,sunDir));
  #ifdef CUT
- float tr=.45+.55*abs(nl);float s=shadow(vW+sunDir*.4,.5);c+=dif*sunCol*tr*s*vC.r*.9;
+ float tr=(.45+.55*abs(nl))*mix(1.,.55,smoothstep(35.,140.,length(cameraPosition-vW)));float s=shadow(vW+sunDir*.4,.5);c+=dif*sunCol*tr*s*vC.r*.9;
  #else
  if(g>0.){float s=shadow(vW+gN*.12,g);vec3 lc=sunCol*max(0.,nl)*s;c+=dif*lc;
  #ifdef FOLK

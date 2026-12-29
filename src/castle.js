@@ -1,0 +1,103 @@
+// El Conservatorio visto desde fuera: castillo neogótico de arenisca y pizarra sobre un cerro amurallado.
+import {L} from './geo.js';import {W,chunk,solid,floor} from './registry.js';import * as F from './furn.js';import {M,light,WARM} from './furn.js';import {octPts} from './interior.js';import {TAU,PI,rng,lerp} from './util.js';
+const R=rng(4711);
+const A1={m:L.ash,s:.62,c:'#eee0cc'},A2={m:L.ash,s:.62,c:'#e2d0b8'},A3={m:L.ash,s:.62,c:'#f2e6d6'},TR={m:L.ash,s:.5,c:'#fff0da'},DK={m:L.ash,s:.7,c:'#cdb497'},SL={m:L.shing,s:.62,c:'#e6eefc'},LEAD={m:L.shing,s:.62,c:'#b8c4d8'},RAMP={m:L.ramp,s:.42,c:'#f0e2d0'},IR={m:L.skin,c:'#1f2326'};
+const LIT={m:L.glow,c:'#9c5e28',e:1.5},DIM={m:L.glass,c:'#2a3a52',s:.8};
+const glass=()=>R()<.26?LIT:DIM;
+export function buildCastle(){
+ const ch=chunk('ext',{room:'out',label:'El castillo del Conservatorio',sun:1,baked:1,amb:[0,0,0],snd:'out',cell:.7}),G=ch.G;G.sub=3.2;
+ const win=(x,w,h,y,o={})=>({x,y,w,h,arch:true,pt:true,n:8,trim:TR,fill:o.f||glass(),t:1,...o});
+ // cara exterior A→B (orden inverso); decor en coordenadas locales: x a lo largo, z hacia fuera
+ const side=(A,B,y,h,ops,o=A1,d=.55,f)=>{const l=Math.hypot(B[0]-A[0],B[1]-A[1]);ops=(ops||[]).filter(p=>p.w<l-.5);G.wall(A,B,y,h,ops.map(p=>({...p,x:l/2+p.x})),o,d);G.push((A[0]+B[0])/2,y,(A[1]+B[1])/2,Math.atan2(-(B[1]-A[1]),B[0]-A[0])+PI);
+  for(const p of ops)if(p.t){const n=p.w>3?3:p.w>1.25?2:1,X=-p.x,z=-d*.5,sp=p.h-p.w*.5;for(let i=1;i<n;i++)G.box(X-p.w/2+p.w*i/n,p.y+sp/2,z,.13,sp,.16,TR,'xXZ');if(p.h>3.4)for(let q=1;q<p.h/3;q++)G.box(X,p.y+q*sp/Math.ceil(p.h/3),z,p.w,.11,.14,TR,'yYZ');if(n>1){const r=p.w*.17;G.push(X,p.y+p.h-p.w*.46,z,0,PI/2).torus(0,0,0,r,.055,12,5,TR).pop();for(let i=0;i<n;i++){const c=X-p.w/2+p.w*(i+.5)/n,q=p.w/n/2;G.tube([[c-q,p.y+sp-q*.9,z],[c-q*.55,p.y+sp-.1*q,z],[c,p.y+sp+q*.45,z],[c+q*.55,p.y+sp-.1*q,z],[c+q,p.y+sp-q*.9,z]],.055,4,TR)}}
+   G.bev(X,p.y-.14,.1,p.w+.55,.24,.42,TR,.05)}
+  f&&f(l,G);G.pop()};
+ const poly=(P,y,h,ops,o=A1,f,d)=>{const q=[...P].reverse(),n=q.length;q.forEach((A,k)=>ops&&ops((2*n-2-k)%n,9)===null?0:side(A,q[(k+1)%n],y,h,ops?ops((2*n-2-k)%n,Math.hypot(q[(k+1)%n][0]-A[0],q[(k+1)%n][1]-A[1])):[],o,d,f&&((l,g)=>f((2*n-2-k)%n,l,g))))};
+ const rect=(x0,x1,z0,z1)=>[[x0,z1],[x1,z1],[x1,z0],[x0,z0]];// lados: 0 sur, 1 este, 2 norte, 3 oeste
+ const rep=(l,sp,f)=>{const n=Math.max(1,Math.floor((l-1.6)/sp)),a=[];for(let i=0;i<n;i++)a.push(f((i-(n-1)/2)*sp,i,n));return a};
+ // molduras, matacanes y almenas en coordenadas locales de un lado
+ const course=(l,y,h=.3,d=.22)=>G.box(0,y,d/2,l+d*2,h,d,TR,'yYZxX');
+ const cren=(l,y,o=A1,out=.35)=>{const n=Math.max(2,Math.round(l/.95));for(let i=0;i<n;i++)G.box(-l/2+l*(i+.5)/n,y-.32,out/2,.26,.55,out,DK,'xXZy');G.box(0,y+.34,out-.2,l+out*1.2,.8,.4,o,'zZYyxX');const m=Math.max(2,Math.round((l+out)/1.5));for(let i=0;i<m;i++){const x=-(l+out)/2+(l+out)*(i+.5)/m;G.box(x,y+1.16,out-.2,(l+out)/m*.56,.86,.4,o,'xXzZ');G.box(x,y+1.64,out-.2,(l+out)/m*.56+.12,.12,.54,TR)}};
+ const pinn=(x,y,z,s=1)=>{G.push(x,y,z,0,0,0,s);G.box(0,.6,0,.62,1.2,.62,TR,'xXzZ');G.box(0,1.24,0,.82,.14,.82,TR);G.push(0,1.3,0,PI/4);G.lathe([[.42,0],[.1,1.7],[.0,2.1]],4,TR);G.pop();G.sph(0,3.2,0,.13,TR,6,4);G.pop()};
+ // contrafuerte escalonado: base en el suelo, pegado a la pared (z=0 local)
+ const butt=(x,h,w=.9,d=1.5,pin=1)=>{const H=[0,h*.36,h*.68,h*.9],D=[d,d*.74,d*.48];for(let k=0;k<3;k++){const a=H[k],b=H[k+1],D0=D[k],D1=D[k+1]||.1;G.box(x,(a+b)/2,D0/2,w,b-a,D0,A2,'xXZ');G.quad([x-w/2,b,D0],[x+w/2,b,D0],[x+w/2,b+.7,D1],[x-w/2,b+.7,D1],TR,9);for(const s of[-1,1]){const p=[x+s*w/2,b,D0],q=[x+s*w/2,b,D1],r=[x+s*w/2,b+.7,D1];s>0?G.quad(p,q,r,r,A2,9):G.quad(q,p,r,r,A2,9)}}G.box(x,.35,d/2,w+.3,.7,d+.3,TR,'xXZY');if(pin)pinn(x,h*.9+.5,.35,.95)};
+ // ventana postiza para torres redondas
+ const rwin=(r,a,y,w,h,f)=>{G.push(Math.cos(a)*r,y,Math.sin(a)*r,PI/2-a);const p=[[-w/2,0],[w/2,0],[w/2,h-w*.8],[w*.28,h-w*.28],[0,h],[-w*.28,h-w*.28],[-w/2,h-w*.8]];const v=p.map(q=>G.v(q[0],q[1],.03,0,0,1,f||glass(),q[0]*2,q[1]*2));for(let i=1;i<6;i++)G.tri(v[0],v[i],v[i+1]);G.tube([...p.slice(1),p[0]].map(q=>[q[0],q[1],.05]),.12,5,TR);G.box(0,-.12,.1,w+.5,.22,.34,TR);if(w>.8)G.box(0,(h-w*.6)/2,.05,.1,h-w*.6,.1,TR,'xXZ');G.pop()};
+ const spire=(x,y,z,r,h,seg,o=SL)=>{G.push(x,y,z,seg===8?PI/8:0);const pr=[[r*1.1,-.25],[r*1.06,.05],[r*.86,h*.10],[r*.52,h*.42],[r*.2,h*.78],[.09,h]];if(seg<=8){// aristas vivas
+   for(let k=0;k<seg;k++){const a=k/seg*TAU,b=(k+1)/seg*TAU,P=(q,t)=>[Math.cos(t)*q[0],q[1],Math.sin(t)*q[0]];for(let i=0;i<pr.length-1;i++)G.quad(P(pr[i],b),P(pr[i],a),P(pr[i+1],a),P(pr[i+1],b),o);G.tube(pr.map(q=>P(q,a)),.08,4,LEAD)}}else G.lathe(pr,seg,o);
+  G.disc(0,-.25,0,r*1.1,Math.max(12,seg),DK,true);G.lathe([[.16,h-.5],[.24,h-.1],[.1,h+.15]],8,M.pat);G.sph(0,h+.42,0,.26,M.brass,8,6);G.cyl(0,h+.5,0,.05,.02,1.7,5,IR,0);G.box(.28,h+1.6,0,.62,.3,.03,M.brass);G.pop()};
+ const crown=(x,y,z,r,seg=20,o=A1,e=.5)=>{G.push(x,y,z);G.lathe([[r,-1.3],[r+.12,-1.2],[r+.1,-.9],[r+e,-.1],[r+e,.7],[r+e-.4,.7],[r+e-.4,.05]],seg,o);const m=Math.round(TAU*(r+e)/1.05);for(let k=0;k<m;k++){const a=k/m*TAU;G.push(Math.cos(a)*(r+.05),-.62,Math.sin(a)*(r+.05),-a);G.box(.2,0,0,.42,.7,.24,DK,'XyzZ');G.pop();if(k%2){G.push(Math.cos(a)*(r+e-.2),1.08,Math.sin(a)*(r+e-.2),-a);G.box(0,0,0,.4,.8,TAU*(r+e)/m*1.12,o,'xXzZ');G.box(0,.45,0,.54,.12,TAU*(r+e)/m*1.22,TR);G.pop()}}G.pop()};
+ // torre redonda con matacán y chapitel
+ const tower=(x,z,r,h,sp,o={})=>{const seg=o.seg||22,m=o.m||A1,y0=o.y0||0;G.push(x,0,z);const bot=o.cor?[[.1,y0-r*1.9],[r*.55,y0-r*1.2],[r,y0]]:[[r+.35,y0-(o.dig||.5)],[r+.35,y0+1],[r,y0+1.4]];G.lathe([...bot,[r,h-1.2]],seg,m);const nr=Math.max(1,Math.round((h-y0)/(o.ev||7)));for(let q=1;q<nr;q++)G.torus(0,y0+(h-y0)*q/nr,0,r+.02,.13,seg,5,TR);
+  const nw=o.nw||Math.max(3,Math.round(r*1.6));for(let q=0;q<nr;q++)for(let k=0;k<nw;k++){if(o.skip&&q===0)continue;const a=(k+(q%2)*.5)/nw*TAU+(o.a||0);rwin(r,a,y0+(h-y0)*(q+.42)/nr,Math.min(1.5,r*.34),Math.min(3,r*.85))}G.pop();
+  if(o.crown!==false)crown(x,h,z,r,seg,m);const e=o.crown===false?.25:.1;if(sp){const r2=o.crown===false?r+.2:r*.86;if(o.crown!==false){G.push(x,h,z);G.lathe([[r2,0],[r2,o.up||1.6]],seg,m);G.pop()}spire(x,h+(o.crown===false?0:(o.up||1.6)),z,r2+e,sp,o.ss||seg)}else G.disc(x,h+.05,z,r+.2,seg,LEAD)};
+ // cubierta a dos aguas con cumbrera, buhardillas y piñones escalonados
+ const gable=(x0,x1,z0,z1,y,rh,ax,o={})=>{const L_=ax==='x'?x1-x0:z1-z0,w=ax==='x'?z1-z0:x1-x0,e=.55;G.push((x0+x1)/2,y,(z0+z1)/2,ax==='x'?0:PI/2);// local: cumbrera en x
+  for(const s of[1,-1]){const q=k=>[[-L_/2-.1,-.15,w/2+e],[L_/2+.1,-.15,w/2+e],[L_/2+.1,rh,0],[-L_/2-.1,rh,0]][k];const f=p=>[p[0]*s,p[1],p[2]*s];G.quad(f(q(0)),f(q(1)),f(q(2)),f(q(3)),SL);G.box(0,-.2,s*(w/2+e*.6),L_,.3,.35,TR,s>0?'yZ':'yz')}
+  G.box(0,rh+.05,0,L_+.2,.24,.24,LEAD);const nc=Math.round(L_/.8);for(let i=0;i<nc;i++)G.box(-L_/2+(i+.5)*L_/nc,rh+.36,0,.07,.42,.05,IR,'xXzZ');
+  for(const s of[-1,1]){const pr=(s<0?o.g0:o.g1);if(pr===0)continue;const n=Math.max(4,Math.round(rh/1.5));for(let i=0;i<n;i++){const y0=rh*i/n,y1=rh*(i+1)/n,hw=w/2*(1-i/n)+.35;if(!i)G.box(s*(L_/2),-.1,0,.55,1.4,hw*2,A3,'xXzZ');G.box(s*(L_/2),(y0+y1)/2+.35,0,.55,y1-y0+.7,hw*2,A3,s>0?'xXzZY':'xXzZY');for(const q of[-1,1])G.box(s*L_/2,y1+.74,q*(hw-.35),.72,.14,.85,TR)}G.push(s*L_/2,rh+.9,0);pinn(0,0,0,1.1);G.pop();
+   if(rh>5){G.push(s*(L_/2+.29),rh*.3,0,s*PI/2);const r=Math.min(1.5,w*.12);G.disc;G.push(0,0,0,0,PI/2).torus(0,0,0,r,.16,20,6,TR).pop();G.push(0,0,.02,0,PI/2);G.disc(0,0,0,r,20,LIT);G.pop();for(let k=0;k<6;k++){const a=k/6*PI;G.push(0,0,.05,0,0,a);G.box(0,0,0,r*2,.09,.08,TR,'yYZ');G.pop()}G.pop()}}
+  const nd=o.dor||0;for(const s of(o.ds||[1,-1]))for(let i=0;i<nd;i++){const X=(i-(nd-1)/2)*L_/nd,yy=rh*.16,zz=(w/2+e)*(1-.16);G.push(X*s,yy,zz*s,s>0?0:PI);const W_=1.7,H=2.2,D=H/(rh/(w/2+e))+1.9;G.box(0,H/2,-D/2+.25,W_,H,D,A3,'xXZ');rwinL(0,.45,.26,.95,1.6);for(const q of[-1,1]){const a=[q*(W_/2+.25),H-.1,.45],b=[q*(W_/2+.25),H-.1,-D-1.2],c=[0,H+1.9,-D-1.2],d=[0,H+1.9,.45];q>0?G.quad(a,b,c,d,SL):G.quad(b,a,d,c,SL)}G.quad([-W_/2,H,.25],[W_/2,H,.25],[0,H+1.65,.25],[0,H+1.65,.25],A3,9);G.sph(0,H+2.1,.4,.14,TR,6,4);G.pop()}
+  const nk=o.chim||0;for(let i=0;i<nk;i++){const X=(i-(nk-1)/2)*L_/Math.max(1,nk)+1.2;G.push(X,rh*.72,w*.13*(i%2?1:-1));G.box(0,1.6,0,1.5,4.4,.9,A2,'xXzZ');G.box(0,3.85,0,1.75,.25,1.15,TR);for(const q of[-.45,0,.45])G.cyl(q,3.9,0,.17,.14,.7,8,{m:L.brick,c:'#c89a80'});G.pop()}G.pop()};
+ const rwinL=(x,y,z,w,h)=>{const p=[[-w/2,0],[w/2,0],[w/2,h-w*.8],[w*.28,h-w*.28],[0,h],[-w*.28,h-w*.28],[-w/2,h-w*.8]],f=glass();const v=p.map(q=>G.v(x+q[0],y+q[1],z,0,0,1,f,q[0]*2,q[1]*2));for(let i=1;i<6;i++)G.tri(v[0],v[i],v[i+1]);G.tube([...p.slice(1),p[0]].map(q=>[x+q[0],y+q[1],z+.02]),.09,4,TR)};
+ // ── torre del homenaje: el tambor del astrolabio
+ poly(octPts(0,0,14.1),0,24,(k,l)=>[win(0,3,8,13.4),win(-3.7,1.5,6.4,13.8),win(3.7,1.5,6.4,13.8)],A1,(k,l)=>{course(l,12.4);course(l,.5,1,.3);cren(l,24.4,A1,.5)});
+ G.push(0,25,0);G.pop();spire(0,25.6,0,13.4,15,8);G.push(0,38,0);G.lathe([[2.5,0],[2.5,3.2],[2.8,3.4]],8,LEAD);for(let k=0;k<8;k++)rwin(2.45,k/8*TAU+PI/8,.6,.95,2.2,LIT);G.pop();spire(0,41.5,0,2.6,9,8);for(let k=0;k<8;k+=2){const a=k/8*TAU+PI/8;tower(Math.cos(a)*14,Math.sin(a)*14,1.5,29,7,{seg:12,y0:22,cor:1,ev:9,nw:4,crown:false})}
+ // ── cuerpo de entrada con portada, gran ventanal y torrecillas de escalera
+ {const P=rect(-6.8,6.8,14,27.7);poly(P,0,20,(k,l)=>k===0?null:k===2?[]:[...rep(l,4.4,x=>win(x,1.5,3.2,2.6)),...rep(l,4.4,x=>win(x,1.4,3.6,9.2)).slice(0,0)],A3,(k,l)=>{course(l,7.2);course(l,.5,1,.28);if(k!==2)cren(l,20.2,A3)});
+  side([6.8,27.7],[-6.8,27.7],7.1,13.4,[win(0,5.4,8.8,1,{f:DIM,n:12})],A3,.55);side([6.8,27.7],[-6.8,27.7],0,7.1,[{x:0,y:0,w:4,h:4.3,arch:true,trim:TR}],A3,.55,l=>{course(l,7.2);{
+    for(let i=0;i<4;i++){const r=2.35+i*.34,z=.12+i*.13;const pt=[];for(let j=0;j<=14;j++){const t=j/14*2-1,s=1+Math.abs(t);pt.push([t*r,2.35+r*1.5*Math.sqrt(Math.max(0,1-(s/2)**2)),z])}G.tube([[-r,0,z],...pt,[r,0,z]],.17,7,i%2?TR:A2)}for(const s of[-1,1]){butt(s*4.55,16,1,1.5,1)}G.box(0,6.6,.12,8.2,.3,.3,TR);for(let i=-1;i<=1;i++){G.push(i*1.5,5.75,.28);F.emblem(G,0,0,0,.42,i+2,M.brass);G.pop()}}});
+  gable(-6.8,6.8,14,27.7,20.3,11,'z',{g0:1,g1:0,dor:0,chim:0});for(const s of[-1,1]){tower(s*8.1,26.9,1.95,25,12,{seg:16,ev:6,nw:4,a:PI/2,ss:16});solid(null,s*8.1,26.9,1.9,1.9,-1,12)}}
+ // ── torres de los cuatro vientos
+ const c45=20.4*Math.SQRT1_2;
+ // SO: gran torre redonda
+ tower(-c45,c45,6.95,29,17,{seg:32,ev:7.2,nw:7,m:A1,ss:32,a:.35});
+ // SE: octogonal
+ poly(octPts(c45,c45,7.2),0,24,(k,l)=>[win(0,1.7,3.6,7.6),win(0,1.5,3.2,16.4)].slice(0,1),A2,(k,l)=>{course(l,6.6);course(l,14.4);rwinL(0,16.2,.05,1.5,3.4);cren(l,24.2,A2)});spire(c45,25.1,c45,6.5,14,8);for(const a of[0,PI/2,PI,PI*1.5])tower(c45+Math.cos(a+PI/4)*6.6,c45+Math.sin(a+PI/4)*6.6,1.15,28,6,{seg:12,y0:21.5,cor:1,ev:9,nw:3,crown:false});
+ // NE
+ poly(octPts(c45,-c45,7.2),0,31,(k,l)=>[win(0,1.7,3.6,8),win(0,0,0,0)].slice(0,1),A1,(k,l)=>{course(l,13);course(l,22);rwinL(0,15.5,.05,1.4,3.4);rwinL(0,24.5,.05,1.4,3.6);cren(l,31.2,A1)});spire(c45,32,-c45,6.4,15,8);
+ // NO: la más alta, con cuerpo superior esbelto
+ poly(octPts(-c45,-c45,7.2),0,27,(k,l)=>[win(0,1.7,3.6,8)],A2,(k,l)=>{course(l,13);course(l,20);rwinL(0,15,.05,1.4,3.2);cren(l,27.2,A2)});tower(-c45,-c45,4.5,45,18,{seg:24,y0:27,dig:1,ev:6,nw:6,m:A1,ss:24});tower(-c45+4.9,-c45+4.9,1.7,38,9,{seg:14,y0:27,ev:5.5,nw:3,crown:false});
+ // ── biblioteca: nave alta con contrafuertes y rosetón
+ poly(rect(-52.8,-20.4,-9.8,9.8),0,17,(k,l)=>l>25?rep(l,7.4,x=>win(x,2.7,9.6,3.8)):k===3?[win(-6,2,7,8.4),win(6,2,7,8.4),win(0,3.6,7.4,8.6,{f:LIT})]:[],A1,(k,l)=>{course(l,2.8);course(l,.5,1,.3);cren(l,17.2,A1,.45);if(l>25){const n=Math.floor((l-1.6)/7.4);for(let i=0;i<=n;i++)butt((i-n/2)*7.4,17.6,1.05,1.9)}});
+ gable(-52.4,-20.4,-9.2,9.2,17.4,12.5,'x',{g1:0,dor:3,chim:0});G.push(-37,29,0);G.lathe([[1.5,0],[1.5,3.4],[1.8,3.6]],8,LEAD);for(let k=0;k<8;k++)rwin(1.42,k/8*TAU+PI/8,.8,.7,2,LIT);G.pop();spire(-37,32.8,0,1.7,11,8);for(const s of[-1,1])tower(-52.6,s*9.6,1.7,23.5,9,{seg:14,ev:6,nw:4,ss:14,crown:false});
+ // gabinete secreto: ábside poligonal
+ poly([[-53,5.2],[-53,-5.2],[-58.6,-5.2],[-61.8,-2.3],[-61.8,2.3],[-58.6,5.2]].reverse().reverse(),0,7.4,(k,l)=>l>3.6&&l<5?[win(0,1.5,3.6,2.2)]:[],A2,(k,l)=>{course(l,.5,1,.3);course(l,7.3,.4,.3)});{const T_=[-54.2,12.4,0],Q=[[-53,5.6],[-58.8,5.6],[-62.3,2.5],[-62.3,-2.5],[-58.8,-5.6],[-53,-5.6]];for(let i=0;i<5;i++){const a=Q[i],b=Q[i+1];G.quad([a[0],7.45,a[1]],[T_[0],12.4,0],[T_[0],12.4,0],[b[0],7.45,b[1]].map(v=>v),SL,99);const u=G.count;G.tri(G.v(a[0],7.45,a[1],-.5,.8,a[1]>0?.3:-.3,SL),G.v(T_[0],12.4,0,-.5,.8,0,SL),G.v(b[0],7.45,b[1],-.5,.8,b[1]>0?.3:-.3,SL));G.tri(G.v(b[0],7.45,b[1],-.5,.8,0,SL),G.v(T_[0],12.4,0,-.5,.8,0,SL),G.v(a[0],7.45,a[1],-.5,.8,0,SL))}}
+ // ── pasadizos
+ for(const r of[rect(-20.3,-14.2,-3,3),rect(-3,3,-20.3,-14.2)])poly(r,0,9,()=>[],A2);
+ poly(rect(14.2,41.4,-3.7,3.7),0,8.6,()=>[],A2,(k,l)=>{if(l>9)cren(l,8.8,A2)});G.box(27.8,8.65,0,27.2,.1,7.4,LEAD,'Y');
+ // ── refectorio: nave norte
+ poly(rect(-12.8,12.8,-56.8,-20.4),0,14,(k,l)=>l>30?rep(l,6.3,x=>win(x,2.7,7.6,3.2,{f:LIT})):k===2?[win(0,5.4,9,2.8,{f:LIT}),win(-6.4,2,6.4,3.4),win(6.4,2,6.4,3.4)]:[],A1,(k,l)=>{course(l,2.2);course(l,.5,1,.3);cren(l,14.2,A1,.45);if(l>30){const n=Math.floor((l-1.6)/6.3);for(let i=0;i<=n;i++)butt((i-n/2)*6.3,14.6,1.05,1.9)}});gable(-12.2,12.2,-56.6,-20.4,14.4,14,'z',{g0:0,dor:4});for(const s of[-1,1])tower(s*12.7,-56.7,1.7,20,9,{seg:14,ev:6,nw:4,ss:14,crown:false});
+ // ── alquimia y residencia
+ poly(rect(20.2,39.8,-16,-3.8),0,12,(k,l)=>k===0?[]:[...rep(l,4.6,x=>win(x,1.7,3.2,1.6))],A2,(k,l)=>{course(l,5.8);if(k){for(const w of rep(l,4.6,x=>x))rwinL(w,7,.05,1.4,3)}cren(l,12.2,A2)});gable(20.2,39.8,-15.8,-4,12.4,8,'x',{g0:0,chim:3});
+ poly(rect(19.4,40.6,3.8,17.7),0,17.6,(k,l)=>k===2||k===3?[]:rep(l,4.2,x=>win(x,1.9,3.4,1.6)),A3,(k,l)=>{course(l,6);course(l,11.6);course(l,.5,1,.25);if(k!==2)for(const w of rep(l,4.2,x=>x)){rwinL(w,7,.05,1.6,3.4);rwinL(w,12.6,.05,1.5,3)}cren(l,17.8,A3)});gable(19.4,40.6,4.2,17.3,18,10.5,'x',{g0:0,dor:4,chim:3});tower(40.7,17.6,2.5,22,12,{seg:18,ev:5.6,nw:5,ss:18});solid(null,40.7,17.6,2.4,2.4,-1,12);
+ // mirador (oriel) en la fachada de la residencia
+ {G.push(30,6,17.7);const p=[[1.9,0],[1.2,1.5],[-1.2,1.5],[-1.9,0]];for(let i=0;i<3;i++){const a=p[i],b=p[i+1];G.quad([b[0],0,b[1]],[a[0],0,a[1]],[a[0],9.4,a[1]],[b[0],9.4,b[1]],A2);G.push((a[0]+b[0])/2,0,(a[1]+b[1])/2,Math.atan2(a[1]-b[1],a[0]-b[0])*-1);for(const y of[1,5.4])rwinL(0,y,.04,1.05,2.9);G.box(0,4.4,.06,2.4,.24,.2,TR);G.box(0,9.4,.08,2.6,.3,.3,TR);G.pop()}for(let i=0;i<3;i++){const a=p[i],b=p[i+1];G.quad([0,-2.6,0],[0,-2.6,0.01],[a[0],0,a[1]],[b[0],0,b[1]],TR,99);G.quad([b[0]*1.12,9.5,b[1]*1.12],[a[0]*1.12,9.5,a[1]*1.12],[0,13,0],[0,13,0],SL,99)}G.pop()}
+ // ── escalera de la cripta: capilla baja
+ poly(rect(41.4,53.6,-3,3),0,5.2,()=>[],A2,(k,l)=>{course(l,.5,1,.25);if(k!==3)cren(l,5.4,A2)});G.box(47.5,5.25,0,12.2,.1,6,LEAD,'Y');
+ // ── campanario
+ {const cx=-32,cz=-30,h=3.9,P=rect(cx-h,cx+h,cz-h,cz+h);poly(P,0,37.6,(k,l)=>[win(0,1.5,4,30)],A1,(k,l)=>{for(const y of[9,19,28.6])course(l,y);course(l,.5,1,.3);for(const y of[4,12,21])rwinL(0,y,.05,1.1,3);for(const s of[-1,1]){G.box(s*(h-.45),18.8,.18,.95,37.6,.36,A2,'xXZ')}cren(l,37.8,A1,.5)});G.box(cx,37.7,cz,7.8,.1,7.8,LEAD,'Y');
+  for(const[sx,sz]of[[1,1],[1,-1],[-1,1],[-1,-1]]){G.box(cx+sx*2.9,40.6,cz+sz*2.9,.9,5.8,.9,A3,'xXzZ');pinn(cx+sx*3.9,38.9,cz+sz*3.9,1.25)}G.box(cx,43.8,cz,6.9,.9,6.9,A3);G.box(cx,44.3,cz,7.3,.2,7.3,TR);G.sph(cx,40.3,cz,1.05,{m:L.glow,c:'#ffe0a8',e:3.2},14,10);G.push(cx,42,cz);G.lathe([[1.05,-1.1],[.75,-.5],[.5,.6],[0,.9]],16,M.brass);G.pop();G.push(cx,44.4,cz,PI/4);const S_=[[4.9,0],[4.2,1.2],[1.6,9],[.08,17]];for(let k=0;k<4;k++)for(let i=0;i<3;i++){const a=k*PI/2,b=a+PI/2,q=(r,t)=>[Math.cos(t)*S_[r][0],S_[r][1],Math.sin(t)*S_[r][0]];G.quad(q(i,b),q(i,a),q(i+1,a),q(i+1,b),SL)}G.sph(0,17.3,0,.3,M.brass,8,6);G.cyl(0,17.4,0,.05,.02,2,5,IR,0);G.pop();
+  solid(null,cx,cz,4,4,-1,40);ch.glows.push({x:cx,y:40.3,z:cz,s:14,c:[.75,.5,.22]});W.spawns.beacon=[cx,40.3,cz]}
+ // ── torre exenta y lienzo almenado
+ {const x=57,z=25;poly(octPts(x,z,4.3),-1.5,18,(k,l)=>[win(0,1,2.6,8)],A2,(k,l)=>{course(l,7);rwinL(0,13.4,.05,.9,2.3);cren(l,18.2,A2,.5)});for(let k=0;k<4;k++){const a=k/4*TAU+PI/8;tower(x+Math.cos(a)*4.2,z+Math.sin(a)*4.2,.95,20.4,5,{seg:10,y0:15.5,cor:1,ev:9,nw:3,crown:false})}G.disc(x,16.6,z,4.1,8,LEAD);solid(null,x,z,3.9,3.9,-3,16);
+  const cw=(a,b)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l,n=[-dz,dx],o=.6;for(const s of[1,-1]){const A=s>0?[b[0]+n[0]*o,b[1]+n[1]*o]:[a[0]-n[0]*o,a[1]-n[1]*o],B=s>0?[a[0]+n[0]*o,a[1]+n[1]*o]:[b[0]-n[0]*o,b[1]-n[1]*o];side(A,B,-1.5,6.6,[],A2,0,l=>{course(l,1.9,.5,.2);if(s>0)cren(l,6.7,A2,.3)})}G.push((a[0]+b[0])/2,5.15,(a[1]+b[1])/2,Math.atan2(-dz,dx));G.box(0,0,0,l,.1,1.2,TR,'Y');G.pop();solid(null,(a[0]+b[0])/2,(a[1]+b[1])/2,l/2,.75,-3,6,Math.atan2(-dz,dx))};cw([43,18.6],[53.4,23.6])}
+ return ch}
+// ── murallas: siguen el borde del cerro (puntos con y=0 arriba)
+export function buildRampart(edge,height){const ch=chunk('mur',{room:'out',sun:1,baked:1,amb:[0,0,0],cell:.8}),G=ch.G;G.sub=3.6;const n=edge.length,off=(d)=>edge.map((p,i)=>{const a=edge[Math.max(0,i-1)],b=edge[Math.min(n-1,i+1)];const N=(u,v)=>{const l=Math.hypot(v[0]-u[0],v[1]-u[1])||1;return[(v[1]-u[1])/l,-(v[0]-u[0])/l]};const m=i?N(a,p):N(p,b),k=i<n-1?N(p,b):m;let x=m[0]+k[0],z=m[1]+k[1];const q=2/(x*x+z*z);return[p[0]+x*q*d,p[1]+z*q*d]});
+ const s0=off(-.9),s1=off(1.9),s2=off(3.2),B0=-15;
+ const gate=(a,b,c,d,e,f,l)=>{G.quad([e[0],B0,e[1]],[f[0],B0,f[1]],[b[0],-1.6,b[1]],[a[0],-1.6,a[1]],RAMP);G.push((a[0]+b[0])/2,0,(a[1]+b[1])/2,Math.atan2(-(b[1]-a[1]),b[0]-a[0]));
+  G.wall([l/2,0],[-l/2,0],-1.7,9.6,[{x:l/2,y:0,w:4.9,h:6.7,arch:true,pt:true,trim:TR,n:12}],RAMP,2.6);G.push(0,0,-2.6,PI);G.wall([l/2,0],[-l/2,0],-1.7,9.6,[{x:l/2,y:0,w:4.9,h:6.7,arch:true,pt:true,trim:TR,n:12}],RAMP,0);G.pop();
+  G.box(0,7.9,-1.3,l,.12,2.6,{m:L.cobble,s:.8},'Y');for(const s of[1,-1]){const z=s>0?.1:-2.7;G.box(0,6.6,z,l,.3,.4,TR,'yYzZ');const m=5;for(let k=0;k<m;k++)G.box(-l/2+l*(k+.5)/m,8.4,z,l/m*.58,1,.45,RAMP)}
+  G.push(0,5.85,.12);F.emblem(G,0,0,0,.55,2,M.brass);G.pop();for(const s of[-1,1]){G.push(s*(l/2+.6),0,-1.3);G.lathe([[2.9,B0],[2.1,-2],[1.95,9.2],[2.4,10],[2.4,10.9],[2,10.9]],20,RAMP);for(let k=0;k<9;k++){const t=k/9*TAU;G.push(Math.cos(t)*2.2,11.2,Math.sin(t)*2.2,-t);G.box(0,0,0,.4,.8,.85,RAMP,'xXzZY');G.pop()}G.lathe([[1.75,10.4],[1.75,12],[2.0,11.9],[1.5,13.2],[.7,16.4],[.05,19.4]],20,{...SL});G.sph(0,19.5,0,.2,M.brass,8,6);for(const y of[2.6,6.4])for(const t of[PI/2,-PI/2]){G.push(Math.cos(t)*1.99,y,Math.sin(t)*1.99,PI/2-t);G.box(0,.7,.02,.34,1.5,.05,{m:L.skin,c:'#0c1018'},'Z');G.pop()}G.pop()}G.pop();
+  for(const s of[a,b]){const t=s===a?1:-1,dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l;solid(null,s[0]-dx*t*.6+1.3,s[1]-dz*t*.6,2,2,-3,6)}};
+ for(let i=0;i<n-1;i++){const a=s1[i],b=s1[i+1],c=s0[i],d=s0[i+1],e=s2[i],f=s2[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(edge[i][3]){gate(a,b,c,d,e,f,l);continue}
+  G.quad([e[0],B0,e[1]],[f[0],B0,f[1]],[b[0],-1.1,b[1]],[a[0],-1.1,a[1]],RAMP);// talud
+  G.quad([c[0],.03,c[1]],[a[0],.03,a[1]],[b[0],.03,b[1]],[d[0],.03,d[1]],{m:L.cobble,s:.8});
+  G.push((a[0]+b[0])/2,0,(a[1]+b[1])/2,Math.atan2(-(b[1]-a[1]),b[0]-a[0]));// z local hacia fuera
+  G.box(0,-.95,.12,l,.34,.3,TR,'yYZ');G.box(0,-.05,-.22,l+.1,1.9,.45,RAMP,'zZY');const m=Math.round(l/1.75);for(let k=0;k<m;k++){const x=-l/2+l*(k+.5)/m;G.box(x,1.3,-.22,l/m*.58,.85,.45,RAMP,'xXzZ');G.box(x,1.78,-.22,l/m*.58+.14,.12,.62,TR)}
+  const bt=Math.floor(l/8);for(let k=1;k<=bt;k++){const x=-l/2+l*k/(bt+1);const w=1.5;G.box(x,-6.5,.9,w,13,1.9,RAMP,'xX');G.quad([x-w/2,-14,3.2],[x+w/2,-14,3.2],[x+w/2,-2.8,1],[x-w/2,-2.8,1],RAMP);G.quad([x-w/2,-2.8,1],[x+w/2,-2.8,1],[x+w/2,-1.5,.05],[x-w/2,-1.5,.05],TR)}G.pop();
+  solid(null,(a[0]+b[0])/2,(a[1]+b[1])/2,l/2+.3,.35,-2,2.2,Math.atan2(-(b[1]-a[1]),b[0]-a[0]))}
+ // baluartes en los quiebros
+ for(let i=1;i<n-1;i++){if(edge[i][3]||edge[i-1][3])continue;const p=s1[i],big=i%2;const r=big?3.4:2.4;G.push(p[0],0,p[1]);G.lathe([[r+1.3,B0-2],[r+.2,-2],[r,-1.2],[r+.45,-.4],[r+.45,big?1.2:.9],[r,big?1.2:.9],[r,0]],22,RAMP);G.disc(0,0,0,r+.1,20,{m:L.cobble,s:.8});const m=Math.round(TAU*r/1.5);for(let k=0;k<m;k++){const a=k/m*TAU;G.push(Math.cos(a)*(r+.22),1.55,Math.sin(a)*(r+.22),-a);G.box(0,big?.1:-.2,0,.45,.9,.85,RAMP,'xXzZY');G.pop()}G.pop();solid(null,p[0],p[1],r+.3,r+.3,-3,2.4)}
+ return ch}

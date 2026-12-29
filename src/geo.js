@@ -2,7 +2,7 @@
 import * as T from 'three';
 import {TAU,PI} from './util.js';
 // Capas del texture array
-export const L={stone:0,wood:1,tile:2,plaster:3,patina:4,brass:5,leather:6,cobble:7,grass:8,rock:9,bark:10,leaf:11,fabric:12,slate:13,iron:14,skin:15,glow:16,glass:17,paper:18,crypt:19,brick:20,floor:21,polish:22,planks:23,blade:24,bronze:25,sand:26};
+export const L={stone:0,wood:1,tile:2,plaster:3,patina:4,brass:5,leather:6,cobble:7,grass:8,rock:9,bark:10,leaf:11,fabric:12,slate:13,iron:14,skin:15,glow:16,glass:17,paper:18,crypt:19,brick:20,floor:21,polish:22,planks:23,blade:24,bronze:25,sand:26,ash:27,ramp:28,shing:29,leaves:30,bal:31};
 const col=new T.Color();
 export const rgb=h=>{col.set(h);col.convertLinearToSRGB();return[col.r,col.g,col.b]};
 const cache=new Map();const C=h=>{if(Array.isArray(h))return h;let c=cache.get(h);if(!c)cache.set(h,c=rgb(h));return c};
@@ -75,7 +75,7 @@ export class Geo{
   this.push(A[0],y0,A[1],ry+PI);// local: x hacia -dir, normal +z = up×dir
   const X=x=>-x;const F=(x0,x1,ya,yb)=>{if(x1-x0>1e-3&&yb-ya>1e-3)this.grid([X(x1),ya,0],[x1-x0,0,0],[0,yb-ya,0],o)};
   ops=[...(ops||[])].sort((a,b)=>a.x-b.x);let cur=0;
-  for(const p of ops){const a=p.x-p.w/2,b=p.x+p.w/2,y=p.y||0;F(cur,a,0,h);cur=b;if(y>0)F(a,b,0,y);const n=p.arch?10:Math.max(1,Math.round(p.w/this.sub));const R=p.w/2,sp=p.arch?p.h-R*(p.rise||1):p.h;const top=t=>p.arch?y+sp+Math.sqrt(Math.max(0,1-(2*t-1)**2))*R*(p.rise||1):y+p.h;
+  for(const p of ops){const a=p.x-p.w/2,b=p.x+p.w/2,y=p.y||0;F(cur,a,0,h);cur=b;if(y>0)F(a,b,0,y);const n=p.arch?(p.n||10):Math.max(1,Math.round(p.w/this.sub));const R=p.w/2,sp=p.pt?p.h-p.w*.866:p.arch?p.h-R*(p.rise||1):p.h;const top=t=>p.pt?y+sp+p.w*Math.sqrt(Math.max(0,1-((1+Math.abs(2*t-1))/2)**2)):p.arch?y+sp+Math.sqrt(Math.max(0,1-(2*t-1)**2))*R*(p.rise||1):y+p.h;
    const tt=k=>p.arch?.5-.5*Math.cos(k/n*PI):k/n;
    for(let k=0;k<n;k++){const t0=tt(k),t1=tt(k+1),xa=a+p.w*t0,xb=a+p.w*t1,ya=top(t0),yb=top(t1);if(h-Math.max(ya,yb)>1e-3||1)this.quad([X(xb),yb,0],[X(xa),ya,0],[X(xa),h,0],[X(xb),h,0],o);
     if(depth)this.quad([X(xb),yb,-depth],[X(xa),ya,-depth],[X(xa),ya,0],[X(xb),yb,0],jo);

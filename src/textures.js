@@ -1,6 +1,6 @@
 // Texturas PBR procedurales generadas en GPU: albedo+rugosidad y normal+cavidad+metal, 20 capas.
 import * as T from 'three';
-const N=27;
+const N=32;
 const FS=`precision highp float;varying vec2 vUv;uniform float K,S;uniform int pass;
 float h1(vec2 p){p=mod(p,512.);vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec2 h2(vec2 p){return vec2(h1(p),h1(p+71.3));}
@@ -35,7 +35,7 @@ else{vec3 b=brick(u,2.,4.,.03,.5);float w=fb(u+b.y,8.);h=b.x*.7+w*.3+g*.1;a=mix(
 void main(){vec2 u=vUv;vec3 a;float h,r,m;mat_(u,a,h,r,m);if(pass==0){gl_FragColor=vec4(clamp(a,0.,1.),r);return;}
 float e=1./S;vec3 q;float x,y,z,w;float hx,hy;mat_(fract(u+vec2(e,0.)),q,hx,y,z);mat_(fract(u+vec2(0.,e)),q,hy,y,z);float k=K>10.5&&K<11.5?1.5:K>14.5&&K<16.5?1.:4.5;vec3 n=normalize(vec3((h-hx)*k*S/512.*1.8,(h-hy)*k*S/512.*1.8,1.));gl_FragColor=vec4(n.xy*.5+.5,clamp(.35+h,0.,1.),m);}`;
 // Capas fotográficas (Poly Haven, CC0): a=color, n=normal+oclusión, r=rugosidad+metal
-export const PHOTO=[0,1,2,3,4,5,7,8,9,10,11,13,14,19,20,21,22,23,24,25,26];
+export const PHOTO=[0,1,2,3,4,5,7,8,9,10,11,13,14,19,20,21,22,23,24,25,26,27,28,29,30,31];
 async function px(u,S){const b=await(await fetch(u)).blob();const im=await createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none',resizeWidth:S,resizeHeight:S,resizeQuality:'high'});const c=new OffscreenCanvas(S,S),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);im.close();return x.getImageData(0,0,S,S).data}
 async function photo(k,p,S){const[c,r]=await Promise.all([px(`assets/tex/${k}${p?'n':'a'}.webp`,S),px(`assets/tex/${k}r.webp`,S)]);const o=p?1:0;for(let i=0;i<c.length;i+=4)c[i+3]=r[i+o];return c}
 export async function makeTextures(r,SA=512,SN=512,web=true,step=()=>{}){

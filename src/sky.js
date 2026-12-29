@@ -1,6 +1,6 @@
 import * as T from 'three';import {U,envs} from './material.js';
 const N3=`float h(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}float fb(vec3 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*n(p);p=p*2.02+3.1;a*=.5;}return s;}`;
-const FS=`varying vec3 d;uniform vec3 sun;uniform float night;${N3}
+const FS=`varying vec3 d;uniform vec3 sun;uniform float night;uniform sampler2D ph;${N3}
 void main(){vec3 D=normalize(d);float y=D.y,s=max(0.,dot(D,sun));vec3 z=mix(vec3(.05,.08,.21),vec3(.012,.018,.06),night),m=mix(vec3(.28,.25,.45),vec3(.05,.07,.17),night),hz=mix(vec3(.95,.45,.26),vec3(.12,.13,.25),night);float az=.5+.5*dot(normalize(D.xz),normalize(sun.xz));
 vec3 c=mix(m,z,smoothstep(.05,.65,y));c=mix(mix(hz,m,.7-.7*az),c,smoothstep(-.04,.30+.1*az,y));c+=vec3(1.,.5,.2)*(pow(s,6.)*.35+pow(s,60.)*1.2)*(1.-night);c+=vec3(1.,.8,.5)*smoothstep(.9991,.9995,s)*22.*(1.-night);
 float st=smoothstep(.12,.6,y)*(.5+.8*night);vec3 q=D*170.,i=floor(q);float r=h(i+7.);vec3 f=fract(q)-.5;c+=st*step(.985,r)*smoothstep(.22,.0,length(f))*mix(vec3(1.,.8,.6),vec3(.7,.85,1.),h(i))*2.2;
@@ -11,9 +11,14 @@ vec3 pc=normalize(vec3(.62,.52,-.58)),u=normalize(cross(vec3(.3,1.,.1),pc)),v=cr
 float a=n(vec3(D.x*3.+fb(D*2.)*2.,D.z*3.,1.));float cur=pow(1.-abs(a*2.-1.),7.)*smoothstep(.15,.35,y)*smoothstep(.95,.5,y);c+=cur*mix(vec3(.05,.42,.34),vec3(.30,.14,.45),smoothstep(.2,.7,y))*(.28+1.2*night);
 // nubes
 if(y>.0){vec2 w=D.xz/(y+.13);float cl=fb(vec3(w*1.1,3.)+fb(vec3(w*2.3,1.))*.5),k=smoothstep(.62,.95,cl)*smoothstep(.0,.12,y);float lt=fb(vec3((w+sun.xz*.35)*1.1,3.)+.25);vec3 cc=mix(vec3(1.15,.56,.36)*(.35+.9*az),vec3(.17,.16,.29),smoothstep(.35,.7,lt)*.75);cc=mix(cc,vec3(.06,.07,.13),night);c=mix(c,cc+pow(s,8.)*vec3(.8,.4,.2)*(1.-night),k*.8);}
-c=mix(c,mix(vec3(.30,.30,.46),vec3(.95,.55,.34),pow(s,5.)*.8+.12)*(1.-night*.85),smoothstep(.06,-.06,y));gl_FragColor=vec4(c,1.);}`;
-export function makeSky(r,size){const sc=new T.Scene(),m=new T.Mesh(new T.BoxGeometry(2,2,2),new T.ShaderMaterial({uniforms:{sun:U.sunDir,night:{value:0}},vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:FS,side:T.BackSide,toneMapped:false}));sc.add(m);
- const mk=(s,n)=>{m.material.uniforms.night.value=n;const rt=new T.WebGLCubeRenderTarget(s,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});new T.CubeCamera(.1,10,rt).update(r,sc);return rt.texture};
+c=mix(c,mix(vec3(.30,.30,.46),vec3(.95,.55,.34),pow(s,5.)*.8+.12)*(1.-night*.85),smoothstep(.06,-.06,y));
+// de día: fotografía HDR de un ocaso real (Poly Haven, CC0), girada para que su sol coincida con el del mundo
+if(night<.005){float e=asin(clamp(y,-1.,1.))*57.2958,q=e<17.?mix(5.2,12.,max(0.,e)/17.):mix(12.,90.,(e-17.)/73.);vec2 A=normalize(D.xz),B=normalize(sun.xz);float a=atan(B.x*A.y-B.y*A.x,dot(A,B));vec3 t=textureLod(ph,vec2(.5+a/6.28319,q/90.),0.).rgb;t=pow(t,vec3(2.4))*6.;float w=.5+.5*cos(a);
+t=mix(vec3(dot(t,vec3(.3,.6,.1))),t,1.45);t*=mix(vec3(.70,.80,1.06),vec3(1.22,.90,.66),w*smoothstep(55.,0.,e))*.66;t+=vec3(1.,.55,.22)*(pow(s,8.)*.16+pow(s,90.)*.7);float g=fb(D*vec3(9.,26.,9.));t*=.93+.14*g;
+c=mix(t,mix(vec3(.34,.33,.42),vec3(.95,.58,.36),pow(s,4.)*.8+.12),smoothstep(.10,-.05,y)*.75);}
+gl_FragColor=vec4(c,1.);}`;
+export async function makeSky(r,size){const ph=await new T.TextureLoader().loadAsync('assets/sky/day.webp').catch(()=>null);if(ph){ph.wrapS=T.RepeatWrapping;ph.generateMipmaps=false;ph.minFilter=T.LinearFilter;ph.needsUpdate=true}const sc=new T.Scene(),m=new T.Mesh(new T.BoxGeometry(2,2,2),new T.ShaderMaterial({uniforms:{sun:U.sunDir,night:{value:0},ph:{value:ph}},vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:FS,side:T.BackSide,toneMapped:false}));sc.add(m);
+ const mk=(s,n)=>{m.material.uniforms.night.value=n||(ph?0:.01);const rt=new T.WebGLCubeRenderTarget(s,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});new T.CubeCamera(.1,10,rt).update(r,sc);return rt.texture};
  const day=mk(size,0),night=mk(size/2,1);envs.out=day;envs.mue=envs.mar=night;
  const dome=new T.Mesh(new T.BoxGeometry(2,2,2),new T.ShaderMaterial({uniforms:{a:{value:day},b:{value:night},k:{value:0}},vertexShader:'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',fragmentShader:`varying vec3 d;uniform samplerCube a,b;uniform float k;void main(){vec3 D=normalize(d);gl_FragColor=vec4(mix(textureCube(a,D).rgb,textureCube(b,D).rgb*1.4,k),1.);
 #include <tonemapping_fragment>
