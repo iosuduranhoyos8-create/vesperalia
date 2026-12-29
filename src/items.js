@@ -1,8 +1,8 @@
 // Objetos físicos: utilería agarrable, puertas con bisagra, cofres.
 import * as T from 'three';import {Geo,L} from './geo.js';import {W,solid,collide,floorAt,roomAt} from './registry.js';import {mat,envs} from './material.js';import {probe} from './bake.js';import {M,emblem} from './furn.js';import {clamp,damp,TAU,PI,rng} from './util.js';import {A} from './audio.js';
 const R=rng(31),cache={};
-export function dyn(geo,room='out',o={}){const m=new T.Mesh(geo,mat({dyn:1,sun:room==='out'?1:0,env:envs[room]?room:'out',envI:.9,...o}));return m}
-export function lightAt(m,p,room){const r=W.rooms[room]||W.rooms.out;const u=m.material.uniforms;probe(r.lights,p.x,p.y,p.z,r.amb,{rgb:{set:(a,b,c)=>room==='out'?u.pRgb.value.setRGB(a,b,c):u.pRgb.value.setRGB(a*1.3+.07,b*1.3+.065,c*1.3+.06)},dir:u.pDir.value});if(u._r!==room){u._r=room;u.tE.value=envs[room]||envs.out}}
+export function dyn(geo,room='out',o={}){const m=new T.Mesh(geo,mat({dyn:1,sun:W.open[room]?1:0,env:envs[room]?room:'out',envI:.9,...o}));return m}
+export function lightAt(m,p,room){const r=W.rooms[room]||W.rooms.out;const u=m.material.uniforms;probe(r.lights,p.x,p.y,p.z,r.amb,{rgb:{set:(a,b,c)=>W.open[room]?u.pRgb.value.setRGB(a,b,c):u.pRgb.value.setRGB(a*1.3+.07,b*1.3+.065,c*1.3+.06)},dir:u.pDir.value});if(u._r!==room){u._r=room;u.tE.value=envs[room]||envs.out}}
 const S=(c,e=0)=>({m:L.skin,c,e});
 const K={
  libro:(g,c='#294d5a')=>{g.bev(0,0,0,.17,.045,.23,{m:L.leather,c},.008);g.box(.004,0,0,.165,.034,.215,M.paper,'XzZ');for(const s of[-1,1])g.box(0,.0235,s*.08,.15,.002,.012,M.brass,'Y');g.push(0,.0245,0,0,-PI/2);emblem(g,0,0,0,.045,0);g.pop();return[.1,.024]},

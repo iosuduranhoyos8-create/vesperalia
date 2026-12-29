@@ -1,5 +1,5 @@
 // Personajes y criaturas con esqueleto rígido, animación facial y comportamiento.
-import * as T from 'three';import {Geo,L} from './geo.js';import {W,floorAt,roomAt,collide} from './registry.js';import {mat,envs,U} from './material.js';import {M,emblem} from './furn.js';import {lightAt} from './items.js';import {rng,TAU,PI,clamp,damp,smooth,lerp,angDiff} from './util.js';import {A} from './audio.js';
+import * as T from 'three';import {Geo,L} from './geo.js';import {W,floorAt,roomAt,collide} from './registry.js';import {mat,envs,U} from './material.js';import {M,emblem} from './furn.js';import {lightAt} from './items.js';import {rng,TAU,PI,clamp,damp,smooth,lerp,angDiff} from './util.js';import {A} from './audio.js';import {loadFolk,folkMesh,poseFolk} from './folk.js';
 const S=(c,e=0)=>({m:L.skin,c,e}),F=c=>({m:L.fabric,c});
 function deform(g,s,fn){for(let i=s;i<g.count;i++){const a=g.p,p=fn(a[i*3],a[i*3+1],a[i*3+2]);a[i*3]=p[0];a[i*3+1]=p[1];a[i*3+2]=p[2]}}
 function smoothN(g,s,i0){const n=new Map(),k=i=>g.p.slice(i*3,i*3+3).map(v=>v.toFixed(4)).join();for(let t=i0;t<g.i.length;t+=3){const[a,b,c]=[g.i[t],g.i[t+1],g.i[t+2]],P=q=>new T.Vector3(...g.p.slice(q*3,q*3+3));const f=P(b).sub(P(a)).cross(P(c).sub(P(a)));for(const q of[a,b,c]){const key=k(q);n.set(key,(n.get(key)||new T.Vector3()).add(f))}}for(let i=s;i<g.count;i++){const v=n.get(k(i));if(!v)continue;v.clone().normalize().toArray(g.n,i*3)}}
@@ -35,17 +35,25 @@ const piv=(out,par,x,y,z,rx,ry=0,rz=0,sx=1,sy=1,sz=1)=>{eu.set(rx,ry,rz,'YXZ');m
 const ID=new T.Matrix4();const R=rng(17);
 const blobG=new T.CircleGeometry(1,20).rotateX(-PI/2),blobM=new T.ShaderMaterial({vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 u;void main(){gl_FragColor=vec4(0.,0.,0.,.55*pow(max(0.,1.-length(u)),1.4));}',transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
 const blob=(m,r)=>{const b=new T.Mesh(blobG,blobM);b.scale.set(r,1,r);b.position.y=.025;b.renderOrder=2;m.add(b);return b};
-export function npc(o){const room=roomAt({x:o.at[0],y:(o.at[1]||0)+1,z:o.at[2]});const m=new T.Mesh(human(o),mat({dyn:1,skin:13,smoothN:1,sun:room==='out'?1:0,env:envs[room]?room:'out',envI:.5}));m.scale.setScalar(o.h||1);blob(m,.42);W.scene.add(m);
- const n={...o,mesh:m,pos:m.position,yaw:o.ry||0,ty:o.ry||0,room,talk:0,mood:0,blink:R()*3,ph:R()*9,wi:0,wait:R()*3,lift:0,sleep:0,near:false,lx:0,ly:0,wave:0,walk:0,armed:0};m.position.set(...o.at);m.rotation.y=n.yaw;n.home=m.position.clone();n.headPos=()=>new T.Vector3(n.pos.x,n.pos.y+1.63*(o.h||1),n.pos.z);
+const attach=(m,g,bone,room)=>{const x=new T.Mesh(g.build(),mat({dyn:1,sun:W.open[room]?1:0,env:envs[room]?room:'out',envI:.6}));x.matrixAutoUpdate=false;x.frustumCulled=false;x.userData.bone=bone;m.add(x);return x};
+function dress(n,o,d){const m=n.mesh,f=folkMesh(d,W.open[n.room]?1:0,envs[n.room]?n.room:'out');m.geometry=f.geometry;m.material=f.material;m.userData.h=d.h;m.scale.setScalar(1);n.folk=d.h;n.eye=d.h.j[16];n.hiD=[0,d.h.i0];n.loD=[d.h.i0,d.h.i1];const J=d.h.j;n.ex=[];
+ if(o.glasses){const g=new Geo(),c={m:L.brass,c:'#8a6a34'};const ey=J[16],ez=J[17]+.031,ex=J[15];for(const q of[-1,1]){g.push(q*ex,ey-.002,ez,0,PI/2).torus(0,0,0,.0225,.0013,22,5,c).pop();g.tube([[q*(ex+.022),ey+.004,ez],[q*(ex+.036),ey+.005,ez-.02],[q*(ex+.042),ey+.003,ez-.1]],.0011,4,c)}g.tube([[-ex+.0225,ey+.002,ez],[0,ey+.006,ez+.004],[ex-.0225,ey+.002,ez]],.0012,4,c);n.ex.push(attach(m,g,4,n.room))}
+ if(o.book){const g=new Geo(),x=J[30],y=J[31],z=J[32];g.push(x-.012,y-.085,z+.035,.2,.05);g.bev(0,0,0,.028,.2,.145,{m:L.leather,c:o.bookc||'#6a2f3c'},.004);g.box(.0,0,.004,.022,.19,.142,{m:L.paper,c:'#e8dcc0'});g.pop();n.ex.push(attach(m,g,10,n.room))}
+ lightAt(m,n.headPos(),n.room);for(const x of n.ex)lightAt(x,n.headPos(),n.room)}
+W.folkLoads=[];
+export function npc(o){const room=roomAt({x:o.at[0],y:(o.at[1]||0)+1,z:o.at[2]});const m=new T.Mesh(new T.BufferGeometry(),mat({dyn:1,skin:13,smoothN:1,sun:W.open[room]?1:0,env:envs[room]?room:'out',envI:.5}));blob(m,.42);W.scene.add(m);
+ const n={...o,eye:1.55*(o.h||1),mesh:m,pos:m.position,yaw:o.ry||0,ty:o.ry||0,room,talk:0,mood:0,blink:R()*3,ph:R()*9,wi:0,wait:R()*3,lift:0,sleep:0,near:false,lx:0,ly:0,wave:0,walk:0,armed:0};m.position.set(...o.at);m.rotation.y=n.yaw;n.home=m.position.clone();n.headPos=()=>new T.Vector3(n.pos.x,n.pos.y+n.eye,n.pos.z);
  n.say=(text,sec)=>{const d=A.babble(n.headPos(),text,o.pitch||170)||Math.min(3.5,text.length*.045);n.talk=Math.max(d,.6);W.bark&&W.bark(n,text,sec||Math.max(2.4,text.length*.07))};
- W.npcs.push(n);W.targets.push({kind:'npc',npc:n,pos:()=>new T.Vector3(n.pos.x,n.pos.y+1.2,n.pos.z),r:.4,room:()=>n.room,ok:()=>true});lightAt(m,n.headPos(),room);return n}
+ W.folkLoads.push(loadFolk(o.body||o.id).then(d=>dress(n,o,d)).catch(e=>{console.warn('sin malla',o.id,e.message);m.geometry=human(o);m.scale.setScalar(o.h||1);n.eye=1.63*(o.h||1);lightAt(m,n.headPos(),n.room)}));
+ W.npcs.push(n);W.targets.push({kind:'npc',npc:n,pos:()=>new T.Vector3(n.pos.x,n.pos.y+1.2,n.pos.z),r:.4,room:()=>n.room,ok:()=>!n.gone});return n}
 const tmp=new T.Vector3();
-export function stepNpcs(dt,t,eye){for(const n of W.npcs){const vis=W.vis.has(n.room)&&n.pos.distanceToSquared(eye)<(n.room==='out'?70:60)**2;n.mesh.visible=vis;const d=Math.hypot(eye.x-n.pos.x,eye.z-n.pos.z),same=Math.abs(eye.y-1.5-n.pos.y)<3;
+export function stepNpcs(dt,t,eye){for(const n of W.npcs){const vis=!n.gone&&W.vis.has(n.room)&&n.pos.distanceToSquared(eye)<(n.room==='out'?70:60)**2;n.mesh.visible=vis;const d=Math.hypot(eye.x-n.pos.x,eye.z-n.pos.z),same=Math.abs(eye.y-1.5-n.pos.y)<3;
   let mv=0;if(n.sleep>0)n.sleep-=dt;const close=d<2.6&&same&&vis;if(close&&!n.near){n.near=true;if(n.greet&&!n.busy&&!(n.gcd>t)){n.gcd=t+25;n.wave=1.6;n.say(typeof n.greet==='function'?n.greet():n.greet[R()*n.greet.length|0])}}if(d>4)n.near=false;
   if(n.path&&!close&&!n.busy&&n.sleep<=0&&!n.hold){if(n.wait>0){n.wait-=dt;if(n.look!==undefined)n.ty=n.look}else{const p=n.path[n.wi%n.path.length],dx=p[0]-n.pos.x,dz=p[1]-n.pos.z,l=Math.hypot(dx,dz);if(l<.25){n.wi++;if(p[2])n.wait=p[2]}else{n.ty=Math.atan2(dx,dz);const sp=(n.speed||.95)*(Math.abs(angDiff(n.yaw,n.ty))<1?1:.2);const c={x:n.pos.x+dx/l*sp*dt,z:n.pos.z+dz/l*sp*dt};n.pos.x=c.x;n.pos.z=c.z;mv=sp}}}
-  else if(close||n.busy){n.ty=Math.atan2(eye.x-n.pos.x,eye.z-n.pos.z)}else if(!n.path)n.ty=n.ry||0;
+  else if((close||n.busy)&&!n.sit){n.ty=Math.atan2(eye.x-n.pos.x,eye.z-n.pos.z)}else if(!n.path)n.ty=n.ry||0;
   n.yaw+=angDiff(n.yaw,n.ty)*(1-Math.exp(-5*dt));n.mesh.rotation.y=n.yaw;n.walk=damp(n.walk,mv,8,dt);const fl=floorAt(n.pos.x,n.pos.z,n.pos.y-n.lift+.6);n.lift=damp(n.lift,n.lifted>0?.55:0,3,dt);if(n.lifted>0)n.lifted-=dt;if(fl>-50)n.pos.y=damp(n.pos.y-n.lift,fl,12,dt)+n.lift;n.talk-=dt;if(!vis)continue;
-  n.lt=(n.lt||0)-dt;if(n.lt<0){n.lt=n.path?.2:1;n.room=roomAt({x:n.pos.x,y:n.pos.y+1,z:n.pos.z});lightAt(n.mesh,n.headPos(),n.room)}
+  n.lt=(n.lt||0)-dt;if(n.lt<0){n.lt=n.path?.2:1;n.room=roomAt({x:n.pos.x,y:n.pos.y+1,z:n.pos.z});lightAt(n.mesh,n.headPos(),n.room);if(n.ex)for(const x of n.ex)lightAt(x,n.headPos(),n.room)}
+  if(n.folk){pose(n,dt,t,eye,d,same,close);continue}
   // pose
   const b=n.mesh.material.uniforms.bones.value,w=n.walk,ph=t*5.4*(w/.95||0)+n.ph;if(w>.05)n.stepT=(n.stepT||0)+dt*5.4*w/.95;const st=n.stepT||0,s=Math.sin(st),br=Math.sin(t*1.7+n.ph),sl=n.sleep>0?1:0;n.sl=damp(n.sl||0,sl,4,dt);
   if(w>.4&&Math.sign(s)!==n.ls){n.ls=Math.sign(s);if(d<14)A.at(n.room==='out'?'stone':'tile',n.pos,.18)}
@@ -57,6 +65,26 @@ export function stepNpcs(dt,t,eye){for(const n of W.npcs){const vis=W.vis.has(n.
   n.mood=damp(n.mood,close?.7:0,2,dt);n.wave-=dt;const wv=clamp(n.wave*2),ge=tk*(n.gest===0?0:1);n.ge=damp(n.ge||0,ge,4,dt);const gA=n.ge*(.5+.35*Math.sin(t*3.1+n.ph)),gB=n.ge*(.5+.35*Math.sin(t*2.6+n.ph+2));
   piv(b[5],b[0],-.2,1.375,0,s*.42*w-gA*.55-(n.book?.35:0),0,-.05-br*.01);piv(b[6],b[5],-.235,1.13,.005,-.18-w*.2-gA*1.1-(n.book?1.1:0),0,gA*.3);piv(b[7],b[0],.2,1.375,0,-s*.42*w-gB*.55-wv*.5,0,.05+br*.01+wv*1.9);piv(b[8],b[7],.235,1.13,.005,-.18-w*.2-gB*1.1-wv*.3,0,-gB*.3+wv*(.4+Math.sin(t*11)*.4));
   piv(b[10],ID,0,.85,0,-s*.42*w);piv(b[11],ID,0,.85,0,s*.42*w);if(n.lift>.05)for(const k of[10,11])b[k].elements[13]-=.02}}
+// animación de las personas con esqueleto completo
+const RT=Array.from({length:25},()=>[0,0,0]),RO=[0,0,0];const set=(i,x,y,z)=>{const r=RT[i];r[0]=x;r[1]=y;r[2]=z};
+function pose(n,dt,t,eye,d,same,close){const m=n.mesh,far=d>(n.big||9),g=m.geometry,dr=far?n.loD:n.hiD;g.setDrawRange(dr[0],dr[1]);for(const x of n.ex)x.visible=d<16;
+ const w=clamp(n.walk/.95,0,1.3);n.stepT=(n.stepT||0)+dt*(w>.05?4.9*w/Math.max(.8,n.eye/1.55):0);const st=n.stepT,s=Math.sin(st),c=Math.cos(st),ph=n.ph,br=Math.sin(t*1.55+ph),sway=Math.sin(t*.43+ph*2)*(1-Math.min(1,w));if(w>.4&&Math.sign(s)!==n.ls){n.ls=Math.sign(s);if(d<14)A.at(n.room==='out'?'stone':'tile',n.pos,.18)}
+ const sl=n.sleep>0?1:0;n.sl=damp(n.sl||0,sl,4,dt);const tk=n.talk>0?1:0,sit=n.sit?1:0;n.ge=damp(n.ge||0,tk&&n.gest!==0?1:0,3,dt);n.wave-=dt;const wv=smooth(0,1,clamp(n.wave*2.2,0,1));const sg=n.sig||(n.sig=.7+((ph*7.3)%1)*.6);
+ // mirada: ojos, cabeza y cuello se reparten el giro
+ tmp.set(eye.x-n.pos.x,eye.y-(n.pos.y+n.eye),eye.z-n.pos.z);let ly,lx;const foc=n.lookAt;if(foc){ly=clamp(angDiff(n.yaw,Math.atan2(foc.x-n.pos.x,foc.z-n.pos.z)),-1.2,1.2);lx=clamp(-Math.atan2(foc.y-n.pos.y-n.eye,Math.hypot(foc.x-n.pos.x,foc.z-n.pos.z)),-.5,.5)}else if(d<5&&same&&!sl){ly=clamp(angDiff(n.yaw,Math.atan2(tmp.x,tmp.z)),-1.2,1.2);lx=clamp(-Math.atan2(tmp.y,Math.max(d,.4)),-.45,.45)}else{ly=Math.sin(t*.31+ph*3)*.4;lx=Math.sin(t*.23+ph)*.06}
+ n.ly=damp(n.ly,ly,3.4,dt);n.lx=damp(n.lx,lx+n.sl*.6,3.4,dt);const hy=n.ly*.82,hx=n.lx*.8;n.sac=(n.sac||0)-dt;if(n.sac<0){n.sac=.5+R()*1.9;n.sx=(R()-.5)*.14;n.sy=(R()-.5)*.07}const ey=clamp(ly-n.ly*.82+n.sx,-.5,.5),ex=clamp(lx-n.lx*.8+n.sy,-.3,.3);
+ const nod=tk*(Math.sin(t*5.1+ph)*.035+Math.sin(t*2.3+ph)*.045);
+ set(0,w*.03,s*.06*w,c*.03*w+sway*.022);set(1,br*.006+n.sl*.12+sit*.05,-s*.05*w+sway*.03,-sway*.03);set(2,br*.012+n.sl*.1,-s*.09*w+tk*Math.sin(t*1.3+ph)*.05,-sway*.012);set(3,hx*.4+nod*.4,hy*.38,sway*.02);set(4,hx*.6+nod+n.sl*.25,hy*.62,tk*Math.sin(t*1.9+ph)*.045+sway*.03+Math.sin(t*.5+ph)*.02);set(5,ex,ey,0);set(6,ex,ey,0);
+ // brazos
+ const ge=n.ge*sg,f1=Math.sin(t*2.1+ph),f2=Math.sin(t*1.7+ph+2.1),f3=Math.sin(t*3.3+ph),bk=n.book?1:0;
+ const aL=[s*.40*w-ge*(.22+.14*f1)-bk*.32-sit*.38,0,.045+br*.008+ge*.04],fL=[-.16-w*.24-ge*(.95+.3*f2)-bk*1.2-sit*.75,ge*.25*f1+bk*.35+sit*.3,-ge*.15];
+ const aR=[-s*.40*w-ge*.8*(.25+.16*f2)-wv*.95-sit*.38-(n.point||0)*1.25,0,-.045-br*.008-ge*.04-wv*.42],fR=[-.16-w*.24-ge*(.85+.32*f1)-wv*1.45-sit*.75+(n.point||0)*.1,-ge*.25*f2-sit*.3,ge*.15+wv*Math.sin(t*9)*.28];
+ set(7,-br*.01,0,br*.012);set(13,-br*.01,0,-br*.012-wv*.12);set(8,...aL);set(9,...fL);set(14,...aR);set(15,...fR);set(10,ge*f3*.14,-ge*.5-bk*.2,ge*.1*f2);set(16,ge*f1*.14-wv*.1,ge*.5+wv*.9,-ge*.1*f3);const cu=.22-ge*.12+bk*.7;set(11,0,0,-cu);set(17,0,0,.22-ge*.12-wv*.15);set(12,.05,0,-.12-bk*.3);set(18,.05,0,.12);
+ // piernas
+ const kn=q=>Math.max(0,Math.sin(q+1.35))*.95*w+.03;set(19,-s*.46*w-sit*1.42-sway*.01,sit*.08,-sway*.018);set(20,kn(st+PI)*(1-sit)+sit*1.42,0,0);set(21,(s*.18-Math.max(0,-c)*.12)*w,0,0);set(22,s*.46*w-sit*1.42+sway*.01,-sit*.08,-sway*.018);set(23,kn(st)*(1-sit)+sit*1.42,0,0);set(24,(-s*.18-Math.max(0,c)*.12)*w,0,0);
+ RO[0]=sway*.012;RO[1]=-Math.abs(s)*.022*w+br*.0015-sit*(n.sitY||.42);RO[2]=0;poseFolk(m,RT,RO);
+ // cara: sílabas irregulares, parpadeo y sonrisa
+ const syl=Math.abs(Math.sin(t*9.7+ph)*Math.sin(t*4.1+ph*2))*.8+Math.abs(Math.sin(t*15.3))*.22;n.mo=damp(n.mo||0,tk?syl:n.sl*.25,18,dt);n.blink-=dt;if(n.blink<-.17)n.blink=R()<.15?.12:1.6+R()*4.2;const bl=n.blink<0?Math.sin(clamp(-n.blink/.17,0,1)*PI):0;n.mood=damp(n.mood,close||n.busy?.75:.12,1.6,dt);const F=m.material.uniforms.face.value;F.set(n.mo*.5,Math.max(bl,n.sl)*(1),n.mood*.55*(1-n.mo*.4));for(const x of n.ex)x.matrix.copy(m.material.uniforms.bones.value[x.userData.bone])}
 // ── criaturas ──
 function mkCreature(geo,bones,o){const m=new T.Mesh(geo,mat({dyn:1,skin:bones,smoothN:1,sun:o.room==='out'?1:0,env:envs[o.room]?o.room:'out',envI:.35,flick:1}));W.scene.add(m);m.position.set(...o.at);const c={mesh:m,pos:m.position,yaw:R()*6,room:o.room,ph:R()*9,vel:new T.Vector3(),sleep:0,lift:0,home:new T.Vector3(...o.at),wait:R()*3,...o};W.creatures.push(c);c.blob=blob(m,o.br||.3);W.targets.push({kind:'creature',c,pos:()=>new T.Vector3(c.pos.x,c.pos.y+(o.th||.25),c.pos.z),r:o.tr||.35,room:()=>c.room,ok:()=>!c.dead});return c}
 // farolillo: bolita de plumón con farol en la antena

@@ -2,7 +2,7 @@
 import * as T from 'three';
 import {Geo} from './geo.js';
 import {clamp} from './util.js';
-export const W={scene:new T.Scene(),chunks:{},rooms:{},portals:[],doors:[],solids:[],floors:[],lights:[],glows:[],shafts:[],props:[],targets:[],npcs:[],creatures:[],uses:[],updaters:[],murals:[],spawns:{},grid:new Map(),flags:{}};
+export const W={scene:new T.Scene(),chunks:{},rooms:{},portals:[],doors:[],solids:[],floors:[],lights:[],glows:[],shafts:[],props:[],targets:[],npcs:[],creatures:[],uses:[],updaters:[],murals:[],spawns:{},grid:new Map(),flags:{},open:{out:1,mue:1,mar:1}};
 export function chunk(name,o={}){const c={name,G:new Geo(),lights:[],glows:[],room:o.room||name,...o};W.chunks[name]=c;const r=W.rooms[c.room]||(W.rooms[c.room]={name:c.room,objs:[],vols:[],amb:o.amb||[.08,.08,.1],lights:[],label:o.label,snd:o.snd||'mid'});if(o.label)r.label=o.label;return c}
 const _p=new T.Vector3();
 // sólido orientado (en coordenadas locales de G si se da)

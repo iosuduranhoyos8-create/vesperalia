@@ -6,6 +6,17 @@ Juego original de magia en mundo abierto para Meta Quest 3 y 3S (WebXR), PC y m�
 
 En el Quest, abre esa dirección en el navegador y pulsa **Entrar en VR**.
 
+## Historia
+
+La partida empieza en Puerto Calma, en casa de tía Remedios, la noche en que todos los sonidos se apagan.
+
+1. **La casa muda.** Tres objetos zumban y abren el baúl de la abuela.
+2. **El muelle de la marea seca.** Hay que encender los faroles para llamar a la bruma.
+3. **La travesía.** Un viaje en la barca *Nocturna*, con el Silencio detrás.
+4. **El Conservatorio de las Estrellas.** Clases, notas perdidas, bosque, aldea y final.
+
+El prólogo se puede saltar desde el menú.
+
 ## Controles
 
 | Acción | Quest | PC |
@@ -25,4 +36,13 @@ npm install
 npm run build
 ```
 
-El código está en `src/` y la plantilla en `page.html`. La compilación genera `index.html`, un solo archivo con todo el juego.
+El código está en `src/` y la plantilla en `page.html`. La compilación genera `index.html`, que carga las texturas, personas y muebles de `assets/`. Hay que abrirlo desde un servidor web.
+
+`tools/` contiene los programas que prepararon esos archivos.
+
+## Créditos
+
+Historia, escenarios, código, sonido y música: originales de este proyecto.
+
+- Texturas y muebles fotografiados: [Poly Haven](https://polyhaven.com), CC0.
+- Base de los personajes, ropa y pelo: [MakeHuman](http://www.makehumancommunity.org), CC0.

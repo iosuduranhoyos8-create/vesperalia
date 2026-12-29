@@ -29,7 +29,12 @@ void main(){
  float k=SWAY*max(0.,p.y);float ph=dot(w.xz,vec2(.7,.9));w.xz+=k*vec2(sin(time*1.3+ph)+.5*sin(time*3.1+ph*2.3),cos(time*1.1+ph))*.6;
 #endif
  vW=w.xyz;vN=normalize(mat3(M)*n);vec3 ln=normalize(n);vec3 t=abs(ln.y)>.75?vec3(1.,0.,0.):normalize(vec3(ln.z,0.,-ln.x)+1e-5);vT=mat3(M)*t;
- vUv3=uv3_;vC=color;
+ vUv3=uv3_;
+#ifdef MODEL
+ vC=vec4(1.,1.,1.,0.);
+#else
+ vC=color;
+#endif
 #ifdef USE_INSTANCING_COLOR
  vC.rgb*=instanceColor;
 #endif
@@ -45,6 +50,12 @@ void main(){
 #endif
  gl_Position=projectionMatrix*viewMatrix*w;
 }`.replace('uv3_','uv');
+const FVS=`
+in vec4 aP,aN,aBI,aBW,m0,m1,m2;in vec2 aU;uniform mat4 bones[25];uniform vec3 pLo,pSp,face;uniform float ms;uniform vec3 pRgb,pDir;
+out vec3 vW,vN,vL,vD,vT;out vec3 vUv3;out vec4 vC;out float vAo;
+void main(){float mt=floor(aP.w*65535.+.5);vec3 p=pLo+aP.xyz*pSp+(m0.xyz*face.x+m1.xyz*face.y+m2.xyz*face.z)*ms;
+ mat4 b=bones[int(aBI.x+.5)]*aBW.x+bones[int(aBI.y+.5)]*aBW.y+bones[int(aBI.z+.5)]*aBW.z+bones[int(aBI.w+.5)]*aBW.w;
+ vec4 w=modelMatrix*(b*vec4(p,1.));vW=w.xyz;vN=normalize(mat3(modelMatrix)*(mat3(b)*aN.xyz));vT=vec3(1.,0.,0.);vUv3=vec3(aU,mt);vC=vec4(1.,1.,1.,0.);vL=pRgb;vD=pDir;vAo=mix(.6,1.,smoothstep(0.,1.1,p.y))*(mt>3.5?.45:1.);gl_Position=projectionMatrix*viewMatrix*w;}`;
 const FS=`
 precision highp float;precision highp sampler2DArray;precision highp sampler2DShadow;
 in vec3 vW,vN,vL,vD,vT;in vec3 vUv3;in vec4 vC;in float vAo;
@@ -56,12 +67,25 @@ uniform vec3 bMin,bMax;
 uniform mat4 shM;uniform highp sampler2DShadow shT;uniform float shPx;
 float shadow(vec3 w,float nl){vec4 q=shM*vec4(w,1.);vec3 c=q.xyz*.5+.5;c.z-=.0006+.0012*(1.-nl);if(c.x<.01||c.y<.01||c.x>.99||c.y>.99||c.z>1.)return 1.;float r=0.;r+=texture(shT,c+vec3(-.6,-.4,0.)*shPx);r+=texture(shT,c+vec3(.6,-.6,0.)*shPx);r+=texture(shT,c+vec3(-.5,.7,0.)*shPx);r+=texture(shT,c+vec3(.5,.5,0.)*shPx);return r*.25;}
 #endif
+#ifdef MODEL
+uniform sampler2D tC,tM;
+#endif
+#ifdef FOLK
+uniform sampler2D tC;uniform vec4 glv;
+#endif
 out vec4 fragC;
 #define gl_FragColor fragC
 void main(){
  vec3 gN=normalize(vN);
-#ifdef CUT
- vec4 al=texture(tA,vUv3);float cv=al.a*(1.+.012*length(cameraPosition-vW));if(cv<.35)discard;float ro=.8,me=0.;vec3 al3=al.rgb*al.rgb;vec3 N=gN;float cav=1.;
+#ifdef FOLK
+ vec4 tx=texture(tC,vUv3.xy);float mt=vUv3.z,cv=1.;if(mt>.5&&mt<2.5){cv=tx.a*(1.+.05*length(cameraPosition-vW));if(cv<.3)discard;}else if(mt>2.5&&mt<3.5&&tx.a<.6)discard;
+ if(!gl_FrontFacing)gN=-gN;vec3 N=gN,al3=tx.rgb;float me=0.,cav=1.,sk=mt<.5?1.:0.;float lu=dot(al3,vec3(.3,.6,.1));if(glv.a>0.){al3=mix(al3,glv.rgb*(.55+lu*.9),glv.a);sk*=1.-glv.a;}
+ vec2 dl2=vec2(dFdx(lu),dFdy(lu));vec3 px=dFdx(vW),py=dFdy(vW);if(mt<2.5){vec3 r1=cross(py,gN),r2=cross(gN,px);float dt_=dot(px,r1);N=normalize(abs(dt_)*gN-sign(dt_)*(dl2.x*r1+dl2.y*r2)*(mt<.5?.004:mt<1.5?.010:.006));}
+ float ro=mt<.5?.47:mt<1.5?.82:mt<2.5?.5:mt<3.5?.2:.3;
+#elif defined(MODEL)
+ vec4 tx=texture(tC,vUv3.xy);vec3 al3=tx.rgb,q4=texture(tM,vUv3.xy).rgb;float ro=clamp(q4.b,.08,1.),me=1.-tx.a,cav=1.;vec3 N;{vec3 px=dFdx(vW),py=dFdy(vW);vec2 ux=dFdx(vUv3.xy),uy=dFdy(vUv3.xy);vec3 a=cross(py,gN),b=cross(gN,px);vec3 T_=a*ux.x+b*uy.x,B_=a*ux.y+b*uy.y;float iv=inversesqrt(max(max(dot(T_,T_),dot(B_,B_)),1e-20));vec2 nx=q4.xy*2.-1.;N=normalize(T_*iv*nx.x+B_*iv*nx.y+gN*sqrt(max(.05,1.-dot(nx,nx))));}
+#elif defined(CUT)
+ vec4 al=texture(tA,vUv3);float cv=al.a*(1.+.012*length(cameraPosition-vW));if(cv<.35)discard;float ro=.8,me=0.;vec3 al3=al.rgb*al.rgb*vC.rgb;vec3 N=gN;float cav=1.;
 #else
  #ifdef TERR
  vec2 q=vW.xz*.25;vec4 a0=texture(tA,vec3(q,8.)),a1=texture(tA,vec3(q*1.6,7.)),a2=texture(tA,vec3(vW.xz*.12+vW.y*.09,9.));
@@ -82,16 +106,39 @@ void main(){
 #endif
  vec3 V=normalize(cameraPosition-vW);float nv=max(.05,dot(N,V));vec3 F0=mix(vec3(.045),al3,me),dif=al3*(1.-me);float ao=vAo*mix(1.,cav,.6);
  float a2_=max(.004,ro*ro*ro*ro);
- vec3 D=vD;float dl=length(D);D/=max(dl,1e-3);float gd=max(0.,dot(gN,D)),nd=max(0.,dot(N,D));float dirf=mix(1.,clamp((nd+.25)/(gd+.25),0.,2.),dl);
- vec3 c=dif*vL*dirf;
+ vec3 D=vD;float dl=length(D);D/=max(dl,1e-3);float gd=max(0.,dot(gN,D)),nd=max(0.,dot(N,D));
+#ifdef DYN
+ // luz ambiente con forma: clara hacia la fuente, oscura en la cara contraria
+ float sd=dot(N,D);float dirf=mix(1.,.30+1.55*pow(clamp(sd*.5+.5,0.,1.),1.6),min(1.,dl*1.25+.25))*mix(.62,1.08,N.y*.5+.5)*mix(1.,cav,.5);
+ #ifdef FOLK
+ float eye_=step(2.5,mt)*step(mt,3.5);dif*=1.-.12*eye_;dirf*=.80*mix(.66,1.06,smoothstep(-.7,.6,N.y));dirf*=mix(1.,.55+.6*pow(nv,.6),.6);
+ #endif
+ vec3 c=dif*vL*dirf*vAo;
+ #ifdef FOLK
+ c+=sk*dif*vL*vec3(.34,.07,.03)*(1.-abs(sd))*dl;
+ #endif
+#else
+ float dirf=mix(1.,clamp((nd+.25)/(gd+.25),0.,2.),dl);vec3 c=dif*vL*dirf;
+#endif
+#ifdef FOLK
+ float ll0=dot(vL,vec3(.33));
+#endif
 #define SPEC(Lv,Lc) {vec3 H=normalize(V+Lv);float nh=max(0.,dot(N,H)),d=nh*nh*(a2_-1.)+1.;float vh=max(0.,dot(V,H));c+=Lc*(F0+(1.-F0)*pow(1.-vh,5.))*min(12.,a2_/(d*d)*.25/max(.1,mix(.4,1.,ro)));}
- {vec3 lc=vL*dl*.8;SPEC(D,lc)}
+ {vec3 lc=vL*dl*.8;
+#ifdef FOLK
+ lc*=1.-.45*eye_;
+#endif
+ SPEC(D,lc)}
 #ifdef SUN
  {float nl=dot(N,sunDir),g=max(0.,dot(gN,sunDir));
  #ifdef CUT
  float tr=.45+.55*abs(nl);float s=shadow(vW+sunDir*.4,.5);c+=dif*sunCol*tr*s*vC.r*.9;
  #else
- if(g>0.){float s=shadow(vW+gN*.12,g);vec3 lc=sunCol*max(0.,nl)*s;c+=dif*lc;SPEC(sunDir,lc)}
+ if(g>0.){float s=shadow(vW+gN*.12,g);vec3 lc=sunCol*max(0.,nl)*s;c+=dif*lc;
+ #ifdef FOLK
+ c+=sk*dif*sunCol*s*vec3(.22,.05,.02)*pow(1.-g,2.);
+ #endif
+ SPEC(sunDir,lc)}
  #endif
  float h=gN.y*.5+.5;c+=dif*mix(skyDn,skyUp,h)*ao;}
 #endif
@@ -102,7 +149,11 @@ void main(){
  vec3 f1=(bMax-vW)/R,f2=(bMin-vW)/R,fm=max(f1,f2);float t=min(min(fm.x,fm.y),fm.z);R=vW+R*max(t,0.)-(bMin+bMax)*.5;
 #endif
 #ifndef CUT
- vec3 F=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.);vec3 e=textureLod(tE,R,ro*6.5).rgb;float ll=dot(vL,vec3(.33));c+=e*F*ao*envI;
+ vec3 F=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.);vec3 e=textureLod(tE,R,ro*6.5).rgb;
+#ifdef FOLK
+ e*=min(1.,.25+ll0*1.2)*(1.-.45*eye_);
+#endif
+float ll=dot(vL,vec3(.33));c+=e*F*ao*envI;
 #endif
  }
 #ifdef TERR
@@ -120,17 +171,21 @@ void main(){
  c=mix(c,vL*.10+vec3(.02,.022,.035),1.-exp(-dist*.006));
 #endif
  fragC=vec4(c*gain,1.);
-#ifdef CUT
+#ifdef FOLK
+ if(mt>.5&&mt<2.5)fragC.a=clamp((cv-.42)/max(fwidth(cv),1e-3)+.5,0.,1.);
+#elif defined(CUT)
  fragC.a=clamp((cv-.35)/max(fwidth(cv),1e-3)+.5,0.,1.);
 #endif
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`;
-export function mat({baked=0,dyn=0,skin=0,sun=0,cut=0,terr=0,sway=0,box=null,env='out',envI=1,flick=0,smoothN=0}={}){
+export function mat({baked=0,dyn=0,skin=0,sun=0,cut=0,terr=0,sway=0,box=null,env='out',envI=1,flick=0,smoothN=0,map=null,nmap=null}={}){
  const d={LS:LSCALE.toFixed(1)};if(baked)d.BAKED=1;if(dyn)d.DYN=1;if(skin){d.SKIN=1;d.NB=skin}if(sun)d.SUN=1;if(cut)d.CUT=1;if(terr)d.TERR=1;if(sway)d.SWAY=sway.toFixed(4);if(box)d.BOX=1;if(flick)d.FLICK=1;if(smoothN)d.SMOOTHN=1;
- const u={};for(const k in U)u[k]=U[k];u.tE={value:envs[env]||null};u.envI={value:envI};if(box){u.bMin={value:new T.Vector3(...box[0])};u.bMax={value:new T.Vector3(...box[1])}}
+ if(map)d.MODEL=1;const u={};for(const k in U)u[k]=U[k];if(map){u.tC={value:map};u.tM={value:nmap}}u.tE={value:envs[env]||null};u.envI={value:envI};if(box){u.bMin={value:new T.Vector3(...box[0])};u.bMax={value:new T.Vector3(...box[1])}}
  if(dyn){u.pRgb={value:new T.Color(.3,.3,.3)};u.pDir={value:new T.Vector3(0,.5,0)}}if(skin)u.bones={value:Array.from({length:skin},()=>new T.Matrix4())};
  const m=new T.ShaderMaterial({glslVersion:T.GLSL3,defines:d,uniforms:u,vertexShader:VS.replace('in vec4 color;','in vec4 color;').replace('vUv3=uv;','vUv3=uvw;').replace('uniform float time;','in vec3 uvw;uniform float time;'),fragmentShader:FS,side:cut?T.DoubleSide:T.FrontSide});m.alphaToCoverage=!!cut;m.envName=env;return m}
+export function folkMat({sun=0,env='out',map,lo,hi,ms}){const d={LS:LSCALE.toFixed(1),DYN:1,FOLK:1};if(sun)d.SUN=1;const u={};for(const k in U)u[k]=U[k];Object.assign(u,{tE:{value:envs[env]||null},envI:{value:.6},pRgb:{value:new T.Color(.3,.3,.3)},pDir:{value:new T.Vector3(0,.5,0)},tC:{value:map},pLo:{value:new T.Vector3(...lo)},pSp:{value:new T.Vector3(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2])},ms:{value:ms},glv:{value:new T.Vector4(0,0,0,0)},face:{value:new T.Vector3()},bones:{value:Array.from({length:25},()=>new T.Matrix4())}});
+ const m=new T.ShaderMaterial({glslVersion:T.GLSL3,defines:d,uniforms:u,vertexShader:FVS,fragmentShader:FS,side:T.DoubleSide});m.alphaToCoverage=true;return m}
 // luces halo: quads instanciados que miran a cámara
 export function glowMesh(list,tex){const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));g.setIndex([0,1,2,0,2,3]);const a=new Float32Array(list.length*4),b=new Float32Array(list.length*3);list.forEach((l,i)=>{a.set([l.x,l.y,l.z,l.s],i*4);b.set(l.c,i*3)});g.setAttribute('iP',new T.InstancedBufferAttribute(a,4));g.setAttribute('iC',new T.InstancedBufferAttribute(b,3));g.instanceCount=list.length;
  const m=new T.Mesh(g,glowMat);m.frustumCulled=false;m.renderOrder=5;return m}

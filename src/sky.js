@@ -14,7 +14,7 @@ if(y>.0){vec2 w=D.xz/(y+.13);float cl=fb(vec3(w*1.1,3.)+fb(vec3(w*2.3,1.))*.5),k
 c=mix(c,mix(vec3(.30,.30,.46),vec3(.95,.55,.34),pow(s,5.)*.8+.12)*(1.-night*.85),smoothstep(.06,-.06,y));gl_FragColor=vec4(c,1.);}`;
 export function makeSky(r,size){const sc=new T.Scene(),m=new T.Mesh(new T.BoxGeometry(2,2,2),new T.ShaderMaterial({uniforms:{sun:U.sunDir,night:{value:0}},vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:FS,side:T.BackSide,toneMapped:false}));sc.add(m);
  const mk=(s,n)=>{m.material.uniforms.night.value=n;const rt=new T.WebGLCubeRenderTarget(s,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});new T.CubeCamera(.1,10,rt).update(r,sc);return rt.texture};
- const day=mk(size,0),night=mk(size/2,1);envs.out=day;
+ const day=mk(size,0),night=mk(size/2,1);envs.out=day;envs.mue=envs.mar=night;
  const dome=new T.Mesh(new T.BoxGeometry(2,2,2),new T.ShaderMaterial({uniforms:{a:{value:day},b:{value:night},k:{value:0}},vertexShader:'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',fragmentShader:`varying vec3 d;uniform samplerCube a,b;uniform float k;void main(){vec3 D=normalize(d);gl_FragColor=vec4(mix(textureCube(a,D).rgb,textureCube(b,D).rgb*1.4,k),1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>

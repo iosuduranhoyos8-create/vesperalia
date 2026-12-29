@@ -1,0 +1,458 @@
+{
+ "ilda": {
+  "g": "female",
+  "age": {
+   "old": 0.55,
+   "young": 0.45
+  },
+  "skin": "middleage_caucasian_female",
+  "outfit": [
+   "mindfront_kimono",
+   "#22335c"
+  ],
+  "shoes": "shoes03",
+  "hair": [
+   "elvs_reverse_french_braid_bun",
+   "#c9c5c0"
+  ],
+  "eye": "brown",
+  "browc": "#8a8078",
+  "seed": 11,
+  "tex": 2048,
+  "tall": 1.68,
+  "under": "#d8d2c4"
+ },
+ "remedios": {
+  "g": "female",
+  "age": {
+   "old": 0.4,
+   "young": 0.6
+  },
+  "skin": "middleage_caucasian_female",
+  "outfit": [
+   "female_elegantsuit01",
+   "#7a5a40"
+  ],
+  "shoes": "shoes04",
+  "hair": [
+   "ponytail01",
+   "#5a3c2c"
+  ],
+  "eye": "green",
+  "browc": "#5a4030",
+  "seed": 21,
+  "weight": "averageweight",
+  "tex": 2048,
+  "tall": 1.66,
+  "dye": 0.4
+ },
+ "odalys": {
+  "g": "female",
+  "age": {
+   "old": 0.5,
+   "young": 0.5
+  },
+  "eth": "african",
+  "skin": "middleage_african_female",
+  "outfit": [
+   "toigo_female_double-breasted_suit",
+   "#24384a"
+  ],
+  "shoes": "shoes04",
+  "hair": [
+   "afro01",
+   "#8a8480"
+  ],
+  "hat": [
+   "fedora01",
+   "#1c2430"
+  ],
+  "eye": "darkbrown",
+  "seed": 5,
+  "tex": 2048,
+  "tall": 1.7
+ },
+ "basti": {
+  "g": "male",
+  "age": {
+   "old": 0.35,
+   "young": 0.65
+  },
+  "muscle": "averagemuscle",
+  "weight": "maxweight",
+  "skin": "middleage_caucasian_male",
+  "outfit": [
+   "male_casualsuit05",
+   "#6a452c"
+  ],
+  "shoes": "shoes01",
+  "hair": [
+   "short04",
+   "#5a3a24"
+  ],
+  "eye": "brownlight",
+  "seed": 31,
+  "height": 0,
+  "tex": 2048,
+  "tall": 1.86,
+  "dyeall": 1
+ },
+ "nerea": {
+  "g": "female",
+  "age": {
+   "old": 0.1,
+   "young": 0.9
+  },
+  "eth": "african",
+  "skin": "young_african_female",
+  "outfit": [
+   "mindfront_kimono",
+   "#1d5548"
+  ],
+  "shoes": "shoes03",
+  "hair": [
+   "ponytail01",
+   "#17110f"
+  ],
+  "eye": "brown",
+  "seed": 41,
+  "tex": 2048,
+  "tall": 1.72,
+  "under": "#c8c0a8"
+ },
+ "fausto": {
+  "g": "male",
+  "age": {
+   "old": 0.95,
+   "young": 0.05
+  },
+  "muscle": "averagemuscle",
+  "weight": "averageweight",
+  "skin": "old_caucasian_male",
+  "outfit": [
+   "toigo_male_double-breasted_suit",
+   "#5a4c3a"
+  ],
+  "shoes": "shoes01",
+  "hair": [
+   "short02",
+   "#dcd8d2"
+  ],
+  "eye": "blue",
+  "browc": "#c8c4be",
+  "seed": 51,
+  "tall": 1.64
+ },
+ "teo": {
+  "g": "male",
+  "age": {
+   "young": 0.8,
+   "child": 0.2
+  },
+  "skin": "young_caucasian_male",
+  "outfit": [
+   "toigo_suit_with_jacket_and_bowtie",
+   "#6e2c1e"
+  ],
+  "shoes": "shoes04",
+  "hair": [
+   "short01",
+   "#8a4a24"
+  ],
+  "eye": "bluegreen",
+  "browc": "#6a3a1c",
+  "seed": 61,
+  "tall": 1.6,
+  "tex": 2048
+ },
+ "lua": {
+  "g": "female",
+  "age": {
+   "young": 0.8,
+   "child": 0.2
+  },
+  "eth": "asian",
+  "skin": "young_asian_female",
+  "outfit": [
+   "toigo_female_suit",
+   "#1f5266"
+  ],
+  "shoes": "shoes04",
+  "hair": [
+   "toigo_blunt_bob_with_bangs",
+   "#16121a"
+  ],
+  "eye": "darkbrown",
+  "seed": 71,
+  "tall": 1.53,
+  "tex": 2048
+ },
+ "samira": {
+  "g": "female",
+  "age": {
+   "young": 0.85,
+   "child": 0.15
+  },
+  "eth": "african",
+  "skin": "young_african_female",
+  "outfit": [
+   "toigo_female_suit",
+   "#4a3a74"
+  ],
+  "shoes": "shoes04",
+  "hair": [
+   "braid01",
+   "#1c1210"
+  ],
+  "eye": "brown",
+  "seed": 81,
+  "tall": 1.58
+ },
+ "odette": {
+  "g": "female",
+  "age": {
+   "young": 0.85,
+   "child": 0.15
+  },
+  "skin": "young_caucasian_female2",
+  "outfit": [
+   "toigo_female_suit",
+   "#1f5266"
+  ],
+  "shoes": "shoes04",
+  "hair": [
+   "toigo_curled_under_bob_with_bangs",
+   "#b8783c"
+  ],
+  "eye": "green",
+  "browc": "#8a5a30",
+  "seed": 91,
+  "tall": 1.56
+ },
+ "bruno": {
+  "g": "male",
+  "age": {
+   "young": 0.85,
+   "child": 0.15
+  },
+  "eth": "african",
+  "skin": "young_african_male",
+  "outfit": [
+   "toigo_suit_with_jacket_and_bowtie",
+   "#6e2c1e"
+  ],
+  "shoes": "shoes04",
+  "hair": [
+   "afro01",
+   "#14100e"
+  ],
+  "eye": "darkbrown",
+  "seed": 101,
+  "tall": 1.66
+ },
+ "noa": {
+  "g": "female",
+  "age": {
+   "young": 0.85,
+   "child": 0.15
+  },
+  "skin": "young_caucasian_female",
+  "outfit": [
+   "toigo_female_suit",
+   "#4a3a74"
+  ],
+  "shoes": "shoes04",
+  "hair": [
+   "long01",
+   "#c8a058"
+  ],
+  "eye": "lightblue",
+  "browc": "#9a7a48",
+  "seed": 111,
+  "tall": 1.55
+ },
+ "gael": {
+  "g": "male",
+  "age": {
+   "young": 0.9,
+   "child": 0.1
+  },
+  "eth": "asian",
+  "skin": "young_asian_male",
+  "outfit": [
+   "toigo_suit_with_jacket_and_bowtie",
+   "#1f5266"
+  ],
+  "shoes": "shoes04",
+  "hair": [
+   "short02",
+   "#1c1614"
+  ],
+  "eye": "brown",
+  "seed": 121,
+  "tall": 1.68
+ },
+ "iker": {
+  "g": "male",
+  "age": {
+   "young": 1
+  },
+  "skin": "young_caucasian_male2",
+  "outfit": [
+   "male_casualsuit03",
+   "#8a6a48"
+  ],
+  "shoes": "shoes01",
+  "hat": [
+   "fedora_cocked",
+   "#5a3426"
+  ],
+  "hair": [
+   "short02",
+   "#4a2c18"
+  ],
+  "eye": "brown",
+  "seed": 131,
+  "tall": 1.72,
+  "dyeall": 1
+ },
+ "abel": {
+  "g": "male",
+  "age": {
+   "old": 0.8,
+   "young": 0.2
+  },
+  "eth": "african",
+  "skin": "old_african_male",
+  "outfit": [
+   "male_worksuit01",
+   "#5a6a48"
+  ],
+  "shoes": "shoes01",
+  "hat": [
+   "fedora01",
+   "#9a7a4a"
+  ],
+  "hair": [
+   "short01",
+   "#a8a4a0"
+  ],
+  "eye": "darkbrown",
+  "seed": 141,
+  "tall": 1.74
+ },
+ "vera": {
+  "g": "female",
+  "age": {
+   "old": 0.2,
+   "young": 0.8
+  },
+  "skin": "middleage_caucasian_female",
+  "outfit": [
+   "toigo_dress_with_tiered_skirt",
+   "#8a4a58"
+  ],
+  "shoes": "shoes04",
+  "hair": [
+   "long01",
+   "#7a3420"
+  ],
+  "eye": "green",
+  "browc": "#6a3420",
+  "seed": 151,
+  "tall": 1.65
+ },
+ "oto": {
+  "g": "male",
+  "age": {
+   "old": 0.85,
+   "young": 0.15
+  },
+  "skin": "old_caucasian_male",
+  "outfit": [
+   "male_elegantsuit01",
+   "#3c4a58"
+  ],
+  "shoes": "shoes04",
+  "hair": [
+   "short04",
+   "#c8c4c0"
+  ],
+  "eye": "grey",
+  "browc": "#b8b4b0",
+  "seed": 161,
+  "weight": "maxweight",
+  "tall": 1.72
+ },
+ "batutas": {
+  "g": "female",
+  "age": {
+   "old": 0.35,
+   "young": 0.65
+  },
+  "eth": "asian",
+  "skin": "middleage_asian_female",
+  "outfit": [
+   "mindfront_kimono",
+   "#5c2c44"
+  ],
+  "shoes": "shoes03",
+  "hair": [
+   "rehmanpolanski_hair_bun_brown",
+   "#1c1418"
+  ],
+  "eye": "darkbrown",
+  "seed": 171,
+  "tall": 1.6,
+  "under": "#2a2024"
+ },
+ "capas": {
+  "g": "male",
+  "age": {
+   "old": 0.2,
+   "young": 0.8
+  },
+  "eth": "african",
+  "skin": "middleage_african_male",
+  "outfit": [
+   "toigo_male_double-breasted_suit",
+   "#2a4654"
+  ],
+  "shoes": "shoes04",
+  "hair": [
+   "short01",
+   "#181210"
+  ],
+  "eye": "brown",
+  "seed": 181,
+  "tall": 1.8
+ },
+ "golosinas": {
+  "g": "female",
+  "age": {
+   "old": 0.75,
+   "young": 0.25
+  },
+  "skin": "old_caucasian_female",
+  "outfit": [
+   "female_elegantsuit01",
+   "#a86250"
+  ],
+  "shoes": "shoes04",
+  "hair": [
+   "toigo_inverted_bob",
+   "#e0d8cc"
+  ],
+  "eye": "blue",
+  "browc": "#c0b8ac",
+  "seed": 191,
+  "weight": "maxweight",
+  "tall": 1.57,
+  "dye": 0.35
+ },
+ "mano": {
+  "g": "female",
+  "eth": "caucasian",
+  "skin": "young_caucasian_female"
+ }
+}

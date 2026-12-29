@@ -2,17 +2,19 @@
 import {clamp} from './util.js';
 const RAYS=[];for(let i=0;i<12;i++){const a=i*2.399,y=1-(i+.5)/12*.95,r=Math.sqrt(1-y*y);RAYS.push([Math.cos(a)*r,y,Math.sin(a)*r])}
 export const LSCALE=5;
-class Vox{constructor(g,cell){let a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];const p=g.p;for(let i=0;i<p.length;i++){const k=i%3;if(p[i]<a[k])a[k]=p[i];if(p[i]>b[k])b[k]=p[i]}
+export class Vox{constructor(g,cell,extra=[]){let a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];const p=g.p;for(let i=0;i<p.length;i++){const k=i%3;if(p[i]<a[k])a[k]=p[i];if(p[i]>b[k])b[k]=p[i]}
   this.a=a.map(x=>x-cell);let dim=b.map((x,k)=>Math.ceil((x-this.a[k])/cell)+2);while(dim[0]*dim[1]*dim[2]>6e6){cell*=1.3;dim=b.map((x,k)=>Math.ceil((x-this.a[k])/cell)+2)}
-  this.c=cell;[this.X,this.Y,this.Z]=dim;this.d=new Uint8Array(this.X*this.Y*this.Z);const I=g.i;
+  this.c=cell;[this.X,this.Y,this.Z]=dim;this.d=new Uint8Array(this.X*this.Y*this.Z);for(const e of extra)for(let t=0;t<e.i.length;t+=3){const a=e.i[t]*3,b=e.i[t+1]*3,c=e.i[t+2]*3,q=e.p;this.put(q[a],q[a+1],q[a+2]);this.put((q[a]+q[b]+q[c])/3,(q[a+1]+q[b+1]+q[c+1])/3,(q[a+2]+q[b+2]+q[c+2])/3)}const I=g.i;
   for(let t=0;t<I.length;t+=3){const A=I[t]*3,B=I[t+1]*3,C=I[t+2]*3;if(g.c[I[t]*4+3]>0)continue;const e1=[p[B]-p[A],p[B+1]-p[A+1],p[B+2]-p[A+2]],e2=[p[C]-p[A],p[C+1]-p[A+1],p[C+2]-p[A+2]];
    const n1=Math.ceil(Math.hypot(...e1)/cell*1.4)+1,n2=Math.ceil(Math.hypot(...e2)/cell*1.4)+1;if(n1*n2>40000)continue;
    for(let i=0;i<=n1;i++)for(let j=0;j<=n2;j++){const u=i/n1,v=j/n2;if(u+v>1.001)break;this.set(p[A]+e1[0]*u+e2[0]*v,p[A+1]+e1[1]*u+e2[1]*v,p[A+2]+e1[2]*u+e2[2]*v)}}}
  set(x,y,z){const i=(x-this.a[0])/this.c|0,j=(y-this.a[1])/this.c|0,k=(z-this.a[2])/this.c|0;this.d[(k*this.Y+j)*this.X+i]=1}
+ put(x,y,z){const i=(x-this.a[0])/this.c|0,j=(y-this.a[1])/this.c|0,k=(z-this.a[2])/this.c|0;if(i>=0&&j>=0&&k>=0&&i<this.X&&j<this.Y&&k<this.Z)this.d[(k*this.Y+j)*this.X+i]=1}
  get(x,y,z){const i=(x-this.a[0])/this.c,j=(y-this.a[1])/this.c,k=(z-this.a[2])/this.c;if(i<0||j<0||k<0||i>=this.X||j>=this.Y||k>=this.Z)return 0;return this.d[((k|0)*this.Y+(j|0))*this.X+(i|0)]}
 }
 export function bake(g,lights,o={}){
- const n=g.count,V=new Vox(g,o.cell||.35),c=V.c,rgb=new Uint8Array(n*4),dir=new Int8Array(n*4),amb=o.amb||[.05,.05,.07],P=g.p,N=g.n;
+ const V=new Vox(g,o.cell||.35,o.extra);const r=lit(V,g.p,g.n,lights,o.amb);r.vox=V;return r}
+export function lit(V,P,N,lights,amb=[.05,.05,.07]){const n=P.length/3,c=V.c,rgb=new Uint8Array(n*4),dir=new Int8Array(n*4);
  for(let i=0;i<n;i++){const x=P[i*3],y=P[i*3+1],z=P[i*3+2],nx=N[i*3],ny=N[i*3+1],nz=N[i*3+2];const ox=x+nx*c*1.8,oy=y+ny*c*1.8,oz=z+nz*c*1.8;
   // base ortonormal
   let tx,ty,tz;if(Math.abs(ny)>.9){tx=1;ty=0;tz=0}else{tx=nz;ty=0;tz=-nx}const q=Math.hypot(tx,ty,tz);tx/=q;tz/=q;const d0=tx*nx+tz*nz;tx-=nx*d0;ty-=ny*d0;tz-=nz*d0;const bx=ny*tz-nz*ty,by=nz*tx-nx*tz,bz=nx*ty-ny*tx;

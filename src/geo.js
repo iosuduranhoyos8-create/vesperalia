@@ -2,7 +2,7 @@
 import * as T from 'three';
 import {TAU,PI} from './util.js';
 // Capas del texture array
-export const L={stone:0,wood:1,tile:2,plaster:3,patina:4,brass:5,leather:6,cobble:7,grass:8,rock:9,bark:10,leaf:11,fabric:12,slate:13,iron:14,skin:15,glow:16,glass:17,paper:18,crypt:19};
+export const L={stone:0,wood:1,tile:2,plaster:3,patina:4,brass:5,leather:6,cobble:7,grass:8,rock:9,bark:10,leaf:11,fabric:12,slate:13,iron:14,skin:15,glow:16,glass:17,paper:18,crypt:19,brick:20,floor:21,polish:22,planks:23,blade:24,bronze:25,sand:26};
 const col=new T.Color();
 export const rgb=h=>{col.set(h);col.convertLinearToSRGB();return[col.r,col.g,col.b]};
 const cache=new Map();const C=h=>{if(Array.isArray(h))return h;let c=cache.get(h);if(!c)cache.set(h,c=rgb(h));return c};
