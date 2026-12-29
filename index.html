@@ -3999,7 +3999,7 @@ void main(){
  #endif
  float h=gN.y*.5+.5;c+=dif*mix(skyDn,skyUp,h)*ao;}
 #endif
- {vec3 l=wPos-vW;float d2=dot(l,l);l*=inversesqrt(d2+1e-4);vec3 lc=wCol/(d2+1.2)*max(0.,dot(N,l)*.85+.15);c+=dif*lc;SPEC(l,lc)}
+ {vec3 l=wPos-vW;float d2=dot(l,l);l*=inversesqrt(d2+1e-4);vec3 lc=wCol/(d2+3.2)*max(0.,dot(N,l)*.85+.15);c+=dif*lc;SPEC(l,lc)}
  {vec3 l=fPos-vW;float d2=dot(l,l);l*=inversesqrt(d2+1e-4);c+=dif*fCol/(d2+.4)*max(0.,dot(N,l)*.8+.2);}
  {vec3 R=reflect(-V,N);
 #ifdef BOX
